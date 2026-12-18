@@ -74,14 +74,42 @@ export async function POST(
     const last4 = digitsOnly.slice(-4);
 
     // Verify student and phone
-    let student: any = null;
-    let cls: any = null;
-    let attendance: any[] = [];
-    let fees: any[] = [];
-    let tutes: any[] = [];
-    let appointments: any[] = [];
-    let tuteRequests: any[] = [];
-    let examResults: any[] = [];
+    let student: {
+      id: string;
+      tenantId: string;
+      classId: string;
+      studentCode: string;
+      fullName: string;
+      parentName?: string | null;
+      parentPhone: string;
+      isFreeCard: boolean;
+      class?: {
+        id?: string;
+        title?: string;
+        subject?: string;
+        grade?: string;
+        monthlyFee?: number;
+        scheduleText?: string;
+        activeNotice?: string | null;
+        enableTutes?: boolean;
+      } | null;
+    } | null = null;
+    let cls: {
+      id?: string;
+      title?: string;
+      subject?: string;
+      grade?: string;
+      monthlyFee?: number;
+      scheduleText?: string;
+      activeNotice?: string | null;
+      enableTutes?: boolean;
+    } | null = null;
+    let attendance: unknown[] = [];
+    let fees: unknown[] = [];
+    let tutes: unknown[] = [];
+    let appointments: unknown[] = [];
+    let tuteRequests: unknown[] = [];
+    let examResults: unknown[] = [];
 
     try {
       student = await prisma.student.findFirst({
@@ -90,8 +118,9 @@ export async function POST(
       });
 
       if (student) {
-        cls = student.class;
-        const phone = (student.parentPhone || "").replace(/\D/g, "");
+        const currentStudent = student;
+        cls = currentStudent.class || null;
+        const phone = (currentStudent.parentPhone || "").replace(/\D/g, "");
         const isMatch =
           phone.endsWith(last4) &&
           (digitsOnly.length === 4 ||
@@ -142,7 +171,7 @@ export async function POST(
         });
 
         examResults = classExams.map((exam) => {
-          const studentMark = exam.marks.find((m) => m.studentId === student.id);
+          const studentMark = exam.marks.find((m) => m.studentId === student!.id);
           const marksObtained = studentMark?.marksObtained ?? null;
           const isAbsent = studentMark?.isAbsent ?? false;
           const remarks = studentMark?.remarks ?? "";
@@ -163,7 +192,7 @@ export async function POST(
           const classAverage = validMarks.length > 0 ? Math.round((totalScore / validMarks.length) * 10) / 10 : 0;
 
           const sorted = [...validMarks].sort((a, b) => (b.marksObtained || 0) - (a.marksObtained || 0));
-          const rankIdx = sorted.findIndex((m) => m.studentId === student.id);
+          const rankIdx = sorted.findIndex((m) => m.studentId === student!.id);
           const rank = rankIdx >= 0 ? rankIdx + 1 : null;
 
           return {
@@ -183,9 +212,10 @@ export async function POST(
         });
       }
     } catch {
-      student = mockStore.students.find((s) => s.studentCode.toUpperCase() === code);
+      student = mockStore.students.find((s) => s.studentCode.toUpperCase() === code) || null;
       if (student) {
-        cls = mockStore.classes.find((c) => c.id === student.classId);
+        const currentMockStudent = student;
+        cls = mockStore.classes.find((c) => c.id === currentMockStudent.classId) || null;
         const phone = (student.parentPhone || "").replace(/\D/g, "");
         const isMatch =
           phone.endsWith(last4) &&
@@ -200,19 +230,19 @@ export async function POST(
           );
         }
 
-        attendance = mockStore.attendance.filter((a) => a.studentId === student.id);
-        fees = mockStore.fees.filter((f) => f.studentId === student.id);
-        tutes = mockStore.tutes.filter((t) => t.classId === student.classId);
-        appointments = mockStore.appointments.filter((a) => a.studentId === student.id);
-        tuteRequests = mockStore.tuteRequests.filter((r) => r.studentId === student.id);
+        attendance = mockStore.attendance.filter((a) => a.studentId === currentMockStudent.id);
+        fees = mockStore.fees.filter((f) => f.studentId === currentMockStudent.id);
+        tutes = mockStore.tutes.filter((t) => t.classId === currentMockStudent.classId);
+        appointments = mockStore.appointments.filter((a) => a.studentId === currentMockStudent.id);
+        tuteRequests = mockStore.tuteRequests.filter((r) => r.studentId === currentMockStudent.id);
 
         const classExams = mockStore.exams
-          .filter((e) => e.classId === student.classId)
+          .filter((e) => e.classId === currentMockStudent.classId)
           .sort((a, b) => b.examDate.localeCompare(a.examDate));
 
         examResults = classExams.map((exam) => {
           const allMarks = mockStore.examMarks.filter((m) => m.examId === exam.id);
-          const studentMark = allMarks.find((m) => m.studentId === student.id);
+          const studentMark = allMarks.find((m) => m.studentId === student!.id);
           const marksObtained = studentMark?.marksObtained ?? null;
           const isAbsent = studentMark?.isAbsent ?? false;
           const remarks = studentMark?.remarks ?? "";
@@ -233,7 +263,7 @@ export async function POST(
           const classAverage = validMarks.length > 0 ? Math.round((totalScore / validMarks.length) * 10) / 10 : 0;
 
           const sorted = [...validMarks].sort((a, b) => (b.marksObtained || 0) - (a.marksObtained || 0));
-          const rankIdx = sorted.findIndex((m) => m.studentId === student.id);
+          const rankIdx = sorted.findIndex((m) => m.studentId === student!.id);
           const rank = rankIdx >= 0 ? rankIdx + 1 : null;
 
           return {

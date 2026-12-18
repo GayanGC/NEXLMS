@@ -142,7 +142,7 @@ export default function SocialProofPricing() {
                   </div>
 
                   <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed italic mb-4">
-                    "{t.quote}"
+                    &ldquo;{t.quote}&rdquo;
                   </p>
                 </div>
 

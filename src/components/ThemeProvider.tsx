@@ -27,14 +27,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         initial = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
 
-      setTheme(initial);
+      queueMicrotask(() => setTheme(initial));
       if (initial === "dark") {
         document.documentElement.classList.add("dark");
       } else {
         document.documentElement.classList.remove("dark");
       }
     } catch {
-      setTheme("dark");
+      queueMicrotask(() => setTheme("dark"));
       document.documentElement.classList.add("dark");
     }
   }, []);

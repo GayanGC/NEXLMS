@@ -154,7 +154,7 @@ export default function AdminPortalPage() {
         {/* Card 2 */}
         <div className="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">
           <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 mb-2">
-            <span className="text-xs font-mono">Today's Hall Gate Scans</span>
+            <span className="text-xs font-mono">Today&apos;s Hall Gate Scans</span>
             <QrCode className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold font-mono text-zinc-950 dark:text-white">

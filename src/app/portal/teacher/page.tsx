@@ -137,7 +137,9 @@ export default function TeacherPortalOverviewPage() {
   }
 
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, []);
 
   // Compute metrics

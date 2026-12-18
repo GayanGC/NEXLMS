@@ -23,7 +23,7 @@ export default function CashierPortalPage() {
           <div className="text-[11px] text-zinc-400 mt-0.5">Counter 01 • Shift verified</div>
         </div>
         <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-5 shadow-sm">
-          <div className="text-xs font-mono text-zinc-500">Today's Door Cash Collected</div>
+          <div className="text-xs font-mono text-zinc-500">Today&apos;s Door Cash Collected</div>
           <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">
             LKR 184,500
           </div>

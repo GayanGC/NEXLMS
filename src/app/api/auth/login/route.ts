@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword, signJWT, getAuthCookieOptions } from "@/lib/auth";
 import { LoginSchema, normalizeSriLankanPhone } from "@/lib/validations/auth";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { Role, TenantType } from "@prisma/client";
 import crypto from "crypto";
 
 const GENERIC_AUTH_ERROR = "Invalid phone number/email or password";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       : normalizeSriLankanPhone(phoneOrEmail);
 
     // Build query conditions
-    const whereCondition: any = isEmail
+    const whereCondition: { email?: string; phone?: string; tenantId?: string } = isEmail
       ? { email: normalizedInput }
       : { phone: normalizedInput };
 
@@ -75,7 +76,26 @@ export async function POST(request: Request) {
       whereCondition.tenantId = tenant.id;
     }
 
-    let user: any = null;
+    let user: {
+      id: string;
+      fullName: string;
+      email: string | null;
+      phone: string;
+      role: Role;
+      status: string;
+      passwordHash?: string;
+      permissions?: string[];
+      tenantId?: string;
+      canRestoreUntil?: Date | null;
+      archiveReason?: string | null;
+      tenant: {
+        id: string;
+        name: string;
+        slug: string;
+        tenantType: TenantType;
+        isActive?: boolean;
+      };
+    } | null = null;
     const newSessionToken = crypto.randomUUID();
     const lowerInput = String(phoneOrEmail).toLowerCase();
     const isDev = process.env.NODE_ENV !== "production";
@@ -243,7 +263,7 @@ export async function POST(request: Request) {
       }
 
       // Verify Password (Return generic error to prevent account enumeration)
-      const passwordValid = await verifyPassword(password, user.passwordHash);
+      const passwordValid = await verifyPassword(password, user.passwordHash || "");
       if (!passwordValid) {
         return NextResponse.json(
           {

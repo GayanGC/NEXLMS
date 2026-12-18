@@ -80,7 +80,7 @@ export default function HeroSection() {
     window.addEventListener("nexlms-switch-tab", handleTabSwitch);
     if (typeof window !== "undefined") {
       if (window.location.hash === "#parent-portal" || window.location.hash === "#parent-view") {
-        setTab("parent");
+        queueMicrotask(() => setTab("parent"));
       }
     }
     return () => window.removeEventListener("nexlms-switch-tab", handleTabSwitch);
@@ -225,7 +225,7 @@ export default function HeroSection() {
             
             {/* Main Heading */}
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.15] mb-4">
-              The Unified Operating System for Sri Lanka's Tuition Classes
+              The Unified Operating System for Sri Lanka&apos;s Tuition Classes
             </h1>
 
             {/* Subheading */}

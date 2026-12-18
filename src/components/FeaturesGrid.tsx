@@ -97,7 +97,7 @@ export default function FeaturesGrid() {
             Physical & Online Hybrid Capabilities
           </div>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-            Built Specifically for Sri Lanka's Tuition Architecture
+            Built Specifically for Sri Lanka&apos;s Tuition Architecture
           </h2>
           <p className="mt-3 text-base text-zinc-600 dark:text-zinc-400">
             Generic international LMS software fails in Sri Lanka because it lacks gate barcode readers, island-wide SMS infrastructure, and watermarked anti-camcorder DRM. NexLMS handles all three out of the box.
@@ -235,7 +235,7 @@ export default function FeaturesGrid() {
               </div>
 
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-5 leading-relaxed">
-                Prevents lecture re-recording for Telegram or WhatsApp piracy groups. The viewer's verified Mobile number & NIC ID hops positions every 3 seconds across the lecture video.
+                Prevents lecture re-recording for Telegram or WhatsApp piracy groups. The viewer&apos;s verified Mobile number &amp; NIC ID hops positions every 3 seconds across the lecture video.
               </p>
 
               {/* Interactive Player Mockup */}
@@ -254,7 +254,7 @@ export default function FeaturesGrid() {
                 {/* Hopping Dynamic Watermark (Clean, Grounded, Every 3s) */}
                 <div
                   className="absolute z-20 transition-all duration-300 bg-black/60 backdrop-blur-sm border border-white/20 px-2.5 py-1 rounded text-white font-mono text-[11px] pointer-events-none"
-                  style={watermarkCoords[watermarkPos] as any}
+                  style={watermarkCoords[watermarkPos] as React.CSSProperties}
                 >
                   <span className="text-amber-400 font-bold">077 481 2901</span> • STU-88219 • IP: 112.134.*
                 </div>

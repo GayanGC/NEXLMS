@@ -82,7 +82,9 @@ export default function TeacherFinancePage() {
   }
 
   useEffect(() => {
-    loadFinance(month);
+    queueMicrotask(() => {
+      void loadFinance(month);
+    });
   }, [month]);
 
   async function handleAddAllocation(e: React.FormEvent) {
@@ -326,7 +328,7 @@ export default function TeacherFinancePage() {
 
             {data.allocations.length === 0 ? (
               <div className="p-8 text-center text-zinc-400 text-xs border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl">
-                No allocations set for {month}. Click "+ Add Allocation" to set up hall rent, printing, personal goals, or savings.
+                No allocations set for {month}. Click &ldquo;+ Add Allocation&rdquo; to set up hall rent, printing, personal goals, or savings.
               </div>
             ) : (
               <div className="space-y-3">
@@ -441,7 +443,7 @@ export default function TeacherFinancePage() {
                 </label>
                 <select
                   value={category}
-                  onChange={(e: any) => setCategory(e.target.value)}
+                  onChange={(e) => setCategory(e.target.value as "CLASS_EXPENSE" | "PERSONAL_GOAL" | "SAVINGS")}
                   className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
                 >
                   <option value="CLASS_EXPENSE">Class Expense (Hall Rent, Printing, Materials)</option>
@@ -457,7 +459,7 @@ export default function TeacherFinancePage() {
                 <input
                   type="number"
                   min="1"
-                  step="500"
+                  step="1"
                   required
                   placeholder="e.g. 25000"
                   value={amount}

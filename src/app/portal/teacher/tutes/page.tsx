@@ -119,7 +119,9 @@ export default function TeacherTutesPage() {
   }
 
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, []);
 
   // Publish new tute
@@ -358,7 +360,7 @@ export default function TeacherTutesPage() {
 
         {filteredTutes.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 border border-dashed border-zinc-300 dark:border-zinc-800 rounded-2xl p-8 text-center text-xs text-zinc-500">
-            No tutorial materials published for this class yet. Click "+ Publish New Tute" above to add worksheets.
+            No tutorial materials published for this class yet. Click &ldquo;+ Publish New Tute&rdquo; above to add worksheets.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

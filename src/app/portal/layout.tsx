@@ -2,6 +2,7 @@
 
 import { useEffect, useState, ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   GraduationCap,
   LogOut,
@@ -92,14 +93,14 @@ export default function PortalLayout({ children }: { children: ReactNode }) {
             
             {/* Left: Brand + Active Tenant Context */}
             <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-              <a href="/" className="flex items-center gap-2 shrink-0">
+              <Link href="/" className="flex items-center gap-2 shrink-0">
                 <div className="w-8 h-8 rounded-lg bg-[#0D5C52] text-white flex items-center justify-center">
                   <GraduationCap className="w-5 h-5" />
                 </div>
                 <span className="text-base sm:text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
                   Nex<span className="text-[#0D5C52] dark:text-emerald-400">LMS</span>
                 </span>
-              </a>
+              </Link>
 
               <div className="h-5 w-px bg-zinc-200 dark:bg-zinc-700 hidden sm:block" />
 

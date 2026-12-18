@@ -97,8 +97,24 @@ export async function POST(request: Request) {
     // 6. Anti-piracy single active device token
     const activeSessionToken = crypto.randomUUID();
 
-    let tenant: any;
-    let user: any;
+    let tenant: {
+      id: string;
+      name: string;
+      slug: string;
+      tenantType: TenantType;
+      studentScale: string;
+      isActive?: boolean;
+    };
+    let user: {
+      id: string;
+      tenantId: string;
+      role: Role;
+      fullName: string;
+      email: string | null;
+      phone: string;
+      permissions: string[];
+      status: string;
+    };
 
     try {
       // 7. Create Tenant and Initial Admin / Tutor User

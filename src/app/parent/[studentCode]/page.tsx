@@ -165,7 +165,7 @@ function ParentPortalContent() {
 
   // Modals state
   const [isAppointmentModalOpen, setIsAppointmentModalOpen] = useState(false);
-  const [appDate, setAppDate] = useState(
+  const [appDate, setAppDate] = useState(() =>
     new Date(Date.now() + 86400000 * 3).toISOString().split("T")[0]
   );
   const [appReason, setAppReason] = useState("");
@@ -204,8 +204,10 @@ function ParentPortalContent() {
     try {
       const savedPin = sessionStorage.getItem(`parent_verified_${studentCode}`);
       if (savedPin) {
-        setLast4Phone(savedPin);
-        setIsVerifying(true);
+        queueMicrotask(() => {
+          setLast4Phone(savedPin);
+          setIsVerifying(true);
+        });
         fetch(`/api/parent/${studentCode}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -941,7 +943,7 @@ function ParentPortalContent() {
 
           {verifiedData.appointments.length === 0 ? (
             <div className="p-6 text-center text-zinc-400 text-xs border border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl">
-              No meetings scheduled. Click "Request Meeting" above to arrange a consultation with the teacher.
+              No meetings scheduled. Click &ldquo;Request Meeting&rdquo; above to arrange a consultation with the teacher.
             </div>
           ) : (
             <div className="space-y-3">

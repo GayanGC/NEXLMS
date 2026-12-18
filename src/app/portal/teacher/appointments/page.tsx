@@ -70,7 +70,7 @@ export default function TeacherAppointmentsPage() {
   // Issue Summon Modal
   const [isSummonModalOpen, setIsSummonModalOpen] = useState(false);
   const [summonStudentId, setSummonStudentId] = useState("");
-  const [summonDate, setSummonDate] = useState(
+  const [summonDate, setSummonDate] = useState(() =>
     new Date(Date.now() + 86400000 * 2).toISOString().split("T")[0]
   );
   const [summonTime, setSummonTime] = useState("11:30 AM (After Class)");
@@ -119,7 +119,9 @@ export default function TeacherAppointmentsPage() {
   }
 
   useEffect(() => {
-    loadData();
+    queueMicrotask(() => {
+      void loadData();
+    });
   }, []);
 
   // Issue Urgent Teacher Summon

@@ -16,7 +16,7 @@ export async function GET(request: Request) {
     const classId = searchParams.get("classId");
 
     try {
-      const where: any = { tenantId: session.tenantId };
+      const where: { tenantId: string; classId?: string } = { tenantId: session.tenantId };
       if (classId) where.classId = classId;
 
       const students = await prisma.student.findMany({

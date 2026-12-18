@@ -62,7 +62,9 @@ export default function TeacherAssistantPage() {
   }
 
   useEffect(() => {
-    loadAssistants();
+    queueMicrotask(() => {
+      void loadAssistants();
+    });
   }, []);
 
   function togglePermission(perm: "ATTENDANCE" | "FEES" | "TUTES") {

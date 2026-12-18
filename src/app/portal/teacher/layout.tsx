@@ -10,13 +10,14 @@ import {
   CalendarCheck,
   UserCheck,
   ClipboardCheck,
+  LucideIcon,
 } from "lucide-react";
 
 interface TabItem {
   label: string;
   shortLabel: string;
   href: string;
-  icon: any;
+  icon: LucideIcon;
   requiresTeacher?: boolean;
 }
 

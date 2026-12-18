@@ -41,7 +41,7 @@ export default function AntiPiracySection() {
             Anti-Piracy Architecture
           </div>
           <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-zinc-950 dark:text-white">
-            Protecting Sri Lanka's Most Valuable Teaching Intellectual Property
+            Protecting Sri Lanka&apos;s Most Valuable Teaching Intellectual Property
           </h2>
           <p className="mt-3 text-base text-zinc-600 dark:text-zinc-400">
             A/L tuition content leaks destroy class enrollment. NexLMS is designed specifically to make screen recording useless and illicit file sharing impossible to conceal.
