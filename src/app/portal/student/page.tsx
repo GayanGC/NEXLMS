@@ -189,7 +189,7 @@ export default function StudentPortalPage() {
               value={selectedCode}
               onChange={(e) => setSelectedCode(e.target.value)}
               aria-label="Select student preview"
-              className="px-3 py-1.5 text-xs font-mono rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 max-w-[230px]"
+              className="min-h-[44px] px-3 py-1.5 text-xs font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 max-w-[230px]"
             >
               {availableStudents.map((opt) => (
                 <option key={opt.studentCode} value={opt.studentCode}>
@@ -202,10 +202,10 @@ export default function StudentPortalPage() {
             type="button"
             disabled={isLoading}
             onClick={() => void reloadDashboard(selectedCode)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors disabled:opacity-50"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? "animate-spin" : ""}`} />
-            Refresh
+            <span>Refresh</span>
           </button>
         </div>
       </div>
@@ -255,70 +255,67 @@ export default function StudentPortalPage() {
             </div>
           )}
 
-          {/* Top Grid: Digital Gate Pass + Attendance Summary */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Digital Passcard */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="surface-card rounded-xl p-5 sm:p-6 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2 mb-4">
-                <div>
+                <div className="min-w-0">
                   <span className="text-xs font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                     Digital Gate Pass
                   </span>
-                  <div className="text-base font-bold text-zinc-950 dark:text-white mt-0.5">
+                  <div className="text-base font-bold text-zinc-950 dark:text-white mt-0.5 truncate">
                     {student.fullName}
                   </div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">
                     {student.class.title} • {student.instituteName}
                   </div>
                 </div>
 
                 <span
-                  className={`px-2.5 py-1 rounded font-mono text-[11px] font-bold shrink-0 ${
+                  className={`px-2.5 py-1 rounded-md border font-mono tabular-nums text-[11px] font-semibold shrink-0 ${
                     feeStatus === "PAID"
-                      ? "bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400"
+                      ? "bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                       : feeStatus === "FREE_CARD"
-                        ? "bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300"
-                        : "bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300"
+                        ? "bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800"
+                        : "bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800"
                   }`}
                 >
                   {feeStatus.replace("_", " ")} ({data?.currentMonth})
                 </span>
               </div>
 
-              <div className="flex flex-col items-center p-5 border-2 border-dashed border-zinc-200 dark:border-zinc-800 rounded-xl bg-zinc-50/70 dark:bg-zinc-950/50 mb-4">
+              <div className="flex flex-col items-center p-5 border border-dashed border-zinc-300 dark:border-zinc-700 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 mb-4">
                 <QrCode className="w-28 h-28 text-zinc-900 dark:text-zinc-100" />
                 <div className="mt-3 flex items-center gap-2">
-                  <span className="text-sm font-bold font-mono tracking-wider text-zinc-950 dark:text-white">
+                  <span className="text-sm font-bold font-mono tabular-nums tracking-wider text-zinc-950 dark:text-white">
                     {data?.qrPayload}
                   </span>
                   <button
                     type="button"
                     onClick={() => void handleCopyCode(data?.qrPayload ?? "")}
                     aria-label="Copy student code"
-                    className="p-1 rounded hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
                   >
                     {copied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-4 h-4" />
                     )}
                   </button>
                 </div>
               </div>
 
               <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono text-center">
-                {student.class.scheduleText} • Show this code at the hall turnstile
+                {student.class.scheduleText} • Show this code at the gate
               </div>
             </div>
 
-            {/* Attendance Rate & Recent History */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="surface-card rounded-xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
                   <Calendar className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
                   Attendance Summary
                 </span>
-                <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                <span className="text-xs font-mono tabular-nums font-bold text-[#0D5C52] dark:text-emerald-400">
                   {attendance.rate}% ({attendance.presentCount}/{attendance.totalClasses})
                 </span>
               </div>
@@ -362,16 +359,14 @@ export default function StudentPortalPage() {
             </div>
           </div>
 
-          {/* Bottom Grid: Exam Results + Downloadable Tutes */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Exam Results */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="surface-card rounded-xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-                <h2 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-zinc-950 dark:text-white flex items-center gap-2">
                   <Award className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
-                  Exam Results & Class Ranks
+                  Exam Results & Ranks
                 </h2>
-                <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                   {exams.length} exam{exams.length === 1 ? "" : "s"}
                 </span>
               </div>
@@ -381,33 +376,32 @@ export default function StudentPortalPage() {
                   No exams published for this class yet.
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                   {exams.map((exam) => (
                     <div
                       key={exam.examId}
-                      className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 flex items-center justify-between gap-3"
+                      className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="text-xs sm:text-sm font-semibold text-zinc-950 dark:text-white truncate">
                           {exam.title}
                         </div>
-                        <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
-                          {exam.examDate} • Class Avg: {exam.classAverage}/{exam.maxMarks}
-                          {exam.rank !== null &&
-                            ` • Rank #${exam.rank}/${exam.totalParticipants}`}
+                        <div className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400 mt-0.5">
+                          {exam.examDate} • Avg: {exam.classAverage}/{exam.maxMarks}
+                          {exam.rank !== null && ` • Rank #${exam.rank}/${exam.totalParticipants}`}
                         </div>
                       </div>
 
                       <div className="text-right shrink-0">
-                        <div className="text-sm font-bold font-mono text-zinc-950 dark:text-white">
+                        <div className="text-sm font-bold font-mono tabular-nums text-zinc-950 dark:text-white">
                           {exam.isAbsent
                             ? "ABSENT"
                             : exam.marksObtained !== null
                               ? `${exam.marksObtained}/${exam.maxMarks}`
                               : "Pending"}
                         </div>
-                        <span className="inline-block px-2 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-bold mt-0.5">
-                          Grade: {exam.grade}
+                        <span className="inline-block px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono text-[10px] font-semibold mt-0.5">
+                          Grade {exam.grade}
                         </span>
                       </div>
                     </div>
@@ -416,14 +410,13 @@ export default function StudentPortalPage() {
               )}
             </div>
 
-            {/* Downloadable Tutes */}
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="surface-card rounded-xl p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-                <h2 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+                <h2 className="text-sm font-semibold text-zinc-950 dark:text-white flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
                   Digital Tutes & Notes
                 </h2>
-                <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                <span className="text-[11px] font-mono tabular-nums text-zinc-500 dark:text-zinc-400">
                   {tutes.length} file{tutes.length === 1 ? "" : "s"}
                 </span>
               </div>
@@ -433,18 +426,18 @@ export default function StudentPortalPage() {
                   No digital tutes uploaded for {student.class.title} yet.
                 </div>
               ) : (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                   {tutes.map((tute) => (
                     <div
                       key={tute.id}
-                      className="p-3.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 flex items-center justify-between gap-3"
+                      className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <div className="text-xs sm:text-sm font-semibold text-zinc-950 dark:text-white truncate">
                           {tute.title}
                         </div>
                         <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
-                          {tute.month} • Status: {tute.accessStatus}
+                          {tute.month} • {tute.accessStatus}
                         </div>
                       </div>
 
@@ -452,10 +445,10 @@ export default function StudentPortalPage() {
                         href={tute.fileUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0D5C52] hover:bg-[#09433B] text-white shrink-0 transition-colors"
+                        className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 text-xs font-medium rounded-lg bg-[#0D5C52] hover:bg-[#09433B] text-white shrink-0 transition-colors"
                       >
-                        Open
-                        <ExternalLink className="w-3 h-3" />
+                        <span>Open</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     </div>
                   ))}

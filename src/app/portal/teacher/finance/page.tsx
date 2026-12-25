@@ -18,6 +18,8 @@ import {
   PiggyBank,
   CheckCircle2,
 } from "lucide-react";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 
 interface Allocation {
   id: string;
@@ -45,12 +47,13 @@ export default function TeacherFinancePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isForbidden, setIsForbidden] = useState(false);
 
-  // Toast feedback state
-  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" } | null>(null);
-  const showToast = (message: string, type: "success" | "info" = "success") => {
-    setToast({ message, type });
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
     setTimeout(() => setToast(null), 3500);
   };
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Add Allocation Modal
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -122,20 +125,23 @@ export default function TeacherFinancePage() {
   }
 
   async function handleDeleteAllocation(id: string) {
-    if (!confirm("Are you sure you want to remove this financial allocation?")) return;
+    setDeletingId(id);
     try {
       const res = await fetch(`/api/tutor/finance?id=${id}`, {
         method: "DELETE",
       });
       const resData = await res.json();
       if (resData.success) {
-        showToast("Allocation removed successfully.");
+        setConfirmDeleteId(null);
+        showToast("Allocation removed.");
         loadFinance(month);
       } else {
-        alert(resData.error || "Failed to delete allocation");
+        showToast(resData.error || "Failed to delete allocation", "error");
       }
     } catch {
-      alert("Error deleting allocation");
+      showToast("Error deleting allocation", "error");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -366,17 +372,38 @@ export default function TeacherFinancePage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4 self-end sm:self-auto">
-                        <span className="font-mono font-bold text-sm text-zinc-950 dark:text-white">
-                          Rs. {alloc.allocatedAmount.toLocaleString()}
+                      <div className="flex items-center gap-2 self-end sm:self-auto">
+                        <span className="font-mono tabular-nums font-bold text-sm text-zinc-950 dark:text-white">
+                          LKR {alloc.allocatedAmount.toLocaleString()}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAllocation(alloc.id)}
-                          className="p-2 text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors rounded-lg hover:bg-white dark:hover:bg-zinc-900"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {confirmDeleteId === alloc.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={deletingId === alloc.id}
+                              onClick={() => handleDeleteAllocation(alloc.id)}
+                              className="min-h-[44px] px-3 text-xs font-medium rounded-lg bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
+                            >
+                              {deletingId === alloc.id ? "Removing..." : "Remove"}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="min-h-[44px] px-3 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(alloc.id)}
+                            aria-label="Remove allocation"
+                            className="min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors rounded-lg hover:bg-white dark:hover:bg-zinc-900"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -387,116 +414,99 @@ export default function TeacherFinancePage() {
         </>
       ) : null}
 
-      {/* ADD ALLOCATION MODAL */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Add Financial Allocation
-              </h2>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        open={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        title="Add Financial Allocation"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleAddAllocation} className="space-y-4">
+          {formError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs">
+              {formError}
             </div>
+          )}
 
-            <form onSubmit={handleAddAllocation} className="p-5 space-y-4">
-              {formError && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 rounded-xl text-xs">
-                  {formError}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Target Month
-                </label>
-                <input
-                  type="month"
-                  value={month}
-                  onChange={(e) => setMonth(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Allocation Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Apex Hall Rent or Vehicle Lease"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value as "CLASS_EXPENSE" | "PERSONAL_GOAL" | "SAVINGS")}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                >
-                  <option value="CLASS_EXPENSE">Class Expense (Hall Rent, Printing, Materials)</option>
-                  <option value="PERSONAL_GOAL">Personal Goal (Vehicle, Equipment, Tech)</option>
-                  <option value="SAVINGS">Savings (High-Yield, Emergency Fund)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Allocated Amount (LKR)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  required
-                  placeholder="e.g. 25000"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Save Allocation</span>
-                </button>
-              </div>
-            </form>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Target Month
+            </label>
+            <input
+              type="month"
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+              required
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
           </div>
-        </div>
-      )}
 
-      {/* Floating Action Toast */}
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 border border-zinc-800 dark:border-zinc-200 animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
-          <span>{toast.message}</span>
-        </div>
-      )}
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Allocation Name
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Hall Rent or Printing"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Category
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as "CLASS_EXPENSE" | "PERSONAL_GOAL" | "SAVINGS")}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            >
+              <option value="CLASS_EXPENSE">Class Expense (Hall Rent, Printing)</option>
+              <option value="PERSONAL_GOAL">Personal Goal (Equipment, Vehicle)</option>
+              <option value="SAVINGS">Savings (Reserve, Emergency Fund)</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Allocated Amount (LKR)
+            </label>
+            <input
+              type="number"
+              inputMode="numeric"
+              min="1"
+              step="1"
+              required
+              placeholder="e.g. 25000"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsAddModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Save Allocation</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

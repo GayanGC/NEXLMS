@@ -4,10 +4,9 @@
 
 :root {
   --background: #F8FAFC;
-  --foreground: #0F172A;
+  --foreground: #09090B;
   --brand-emerald: #0D5C52;
-  --brand-coral: #E05326;
-  --canvas-subtle: #EBEFFA;
+  --brand-coral: #E04818;
 }
 
 @theme inline {
@@ -29,43 +28,25 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Light / Dark Mode transition */
 .dark body {
   background-color: #09090B;
   color: #F4F4F5;
 }
 
-/* Crisp Pastel Mesh Gradient - Grounded, Subtle, Non-distracting */
-.ambient-mesh {
-  background-color: #F8FAFC;
-  background-image: 
-    radial-gradient(at 0% 0%, #EBEFFA 0px, transparent 55%),
-    radial-gradient(at 100% 0%, #E6F0EE 0px, transparent 50%),
-    radial-gradient(at 50% 100%, #F1F4F9 0px, transparent 60%);
-}
-
-.dark .ambient-mesh {
-  background-color: #09090B;
-  background-image: 
-    radial-gradient(at 0% 0%, #0F172A 0px, transparent 60%),
-    radial-gradient(at 100% 20%, #08211E 0px, transparent 50%),
-    radial-gradient(at 50% 100%, #111827 0px, transparent 70%);
-}
-
-/* Grounded card surface: clean 1px border, subtle natural shadow */
 .surface-card {
   background-color: #FFFFFF;
-  border: 1px solid #E2E8F0;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.03);
+  border: 1px solid #E4E4E7;
 }
 
 .dark .surface-card {
-  background-color: #121215;
+  background-color: #111114;
   border: 1px solid #27272A;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
 }
 
-/* Clean Custom Scrollbar */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -74,59 +55,24 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #D4D4D8;
   border-radius: 4px;
 }
 .dark ::-webkit-scrollbar-thumb {
   background: #3F3F46;
 }
 
-/* Grounded 3-second Watermark Position Hopping */
-@keyframes hopQuadrant {
-  0%, 24% {
-    top: 14px;
-    left: 16px;
-    right: auto;
-    bottom: auto;
-  }
-  25%, 49% {
-    top: 14px;
-    right: 16px;
-    left: auto;
-    bottom: auto;
-  }
-  50%, 74% {
-    bottom: 24px;
-    right: 16px;
-    top: auto;
-    left: auto;
-  }
-  75%, 100% {
-    bottom: 24px;
-    left: 16px;
-    top: auto;
-    right: auto;
-  }
-}
-
-.watermark-hopper {
-  animation: hopQuadrant 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-  user-select: none;
-  pointer-events: none;
-}
-
-/* Browser Autofill Styling - Prevent bright white background in dark mode */
 input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active,
 textarea:-webkit-autofill,
 select:-webkit-autofill {
-  -webkit-text-fill-color: #0F172A;
+  -webkit-text-fill-color: #09090B;
   -webkit-box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
   box-shadow: 0 0 0px 1000px #FFFFFF inset !important;
   transition: background-color 5000s ease-in-out 0s;
-  caret-color: #0F172A;
+  caret-color: #09090B;
 }
 
 .dark input:-webkit-autofill,
@@ -141,4 +87,3 @@ select:-webkit-autofill {
   transition: background-color 5000s ease-in-out 0s;
   caret-color: #F4F4F5;
 }
-

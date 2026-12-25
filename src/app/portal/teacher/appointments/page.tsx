@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 import {
   CalendarCheck,
   Clock,
@@ -60,10 +62,9 @@ export default function TeacherAppointmentsPage() {
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Toast feedback state
-  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" } | null>(null);
-  const showToast = (message: string, type: "success" | "info" = "success") => {
-    setToast({ message, type });
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
     setTimeout(() => setToast(null), 3500);
   };
 
@@ -196,10 +197,10 @@ export default function TeacherAppointmentsPage() {
         showToast("Appointment confirmed with parent!");
         loadData();
       } else {
-        alert(resData.error || "Failed to confirm meeting");
+        showToast(resData.error || "Failed to confirm meeting", "error");
       }
     } catch {
-      alert("Error confirming meeting");
+      showToast("Error confirming meeting", "error");
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -388,222 +389,189 @@ export default function TeacherAppointmentsPage() {
         )}
       </div>
 
-      {/* MODAL 1: ISSUE TEACHER SUMMON */}
-      {isSummonModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-rose-600" />
-                <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                  Issue Parent Summons
-                </h2>
+      <Modal
+        open={isSummonModalOpen}
+        onClose={() => setIsSummonModalOpen(false)}
+        title="Issue Parent Summons"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleCreateSummon} className="space-y-4">
+          {summonError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs">
+              {summonError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Select Student
+            </label>
+            <select
+              value={summonStudentId}
+              onChange={(e) => setSummonStudentId(e.target.value)}
+              required
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            >
+              {students.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.fullName} ({s.studentCode})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Summon Date
+            </label>
+            <input
+              type="date"
+              required
+              value={summonDate}
+              onChange={(e) => setSummonDate(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Time / Hall
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. 11:30 AM (After Class)"
+              value={summonTime}
+              onChange={(e) => setSummonTime(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Reason for Summons
+            </label>
+            <textarea
+              rows={2}
+              required
+              placeholder="e.g. Consecutive absences and incomplete tutorial assignments."
+              value={summonReason}
+              onChange={(e) => setSummonReason(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Teacher Note <span className="text-zinc-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Please bring recent term test papers."
+              value={summonNote}
+              onChange={(e) => setSummonNote(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
+            />
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsSummonModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingSummon}
+              className="min-h-[44px] px-5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isSubmittingSummon && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Send Summons</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(selectedForConfirm)}
+        onClose={() => setSelectedForConfirm(null)}
+        title="Confirm Parent Consultation"
+        maxWidthClass="max-w-md"
+      >
+        {selectedForConfirm && (
+          <form onSubmit={handleConfirmMeeting} className="space-y-4">
+            <div className="p-3 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs space-y-1">
+              <div className="font-mono tabular-nums">
+                <strong>Student:</strong> {selectedForConfirm.student?.fullName} ({selectedForConfirm.student?.studentCode})
               </div>
-              <button
-                onClick={() => setIsSummonModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div>
+                <strong>Parent Topic:</strong> {selectedForConfirm.reason}
+              </div>
             </div>
 
-            <form onSubmit={handleCreateSummon} className="p-5 space-y-4">
-              {summonError && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 rounded-xl text-xs">
-                  {summonError}
-                </div>
-              )}
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                Confirmed Date
+              </label>
+              <input
+                type="date"
+                required
+                value={confirmDate}
+                onChange={(e) => setConfirmDate(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Select Student
-                </label>
-                <select
-                  value={summonStudentId}
-                  onChange={(e) => setSummonStudentId(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                >
-                  {students.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.fullName} ({s.studentCode})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                Confirmed Time
+              </label>
+              <input
+                type="text"
+                required
+                value={confirmTime}
+                onChange={(e) => setConfirmTime(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+              />
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Summon Date
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={summonDate}
-                    onChange={(e) => setSummonDate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Time / Hall
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. 11:30 AM (After Class)"
-                    value={summonTime}
-                    onChange={(e) => setSummonTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                  />
-                </div>
-              </div>
+            <div>
+              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                Note to Parent <span className="text-zinc-400 font-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Please bring recent test papers."
+                value={confirmNote}
+                onChange={(e) => setConfirmNote(e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+              />
+            </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Reason for Urgent Summons
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  placeholder="e.g. Consecutive absences and incomplete tutorial assignments; urgent performance discussion."
-                  value={summonReason}
-                  onChange={(e) => setSummonReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Teacher Instructions / Notes (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Please bring recent term test papers."
-                  value={summonNote}
-                  onChange={(e) => setSummonNote(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsSummonModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingSummon}
-                  className="min-h-[44px] px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmittingSummon && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Dispatch Summons</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 2: CONFIRM PARENT REQUEST */}
-      {selectedForConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Confirm Parent Consultation
-              </h2>
+            <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
               <button
+                type="button"
                 onClick={() => setSelectedForConfirm(null)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
               >
-                <X className="w-5 h-5" />
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isUpdatingStatus}
+                className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+              >
+                {isUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm Appointment</span>
               </button>
             </div>
+          </form>
+        )}
+      </Modal>
 
-            <form onSubmit={handleConfirmMeeting} className="p-5 space-y-4">
-              <div className="p-3 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs space-y-1">
-                <div>
-                  <strong>Student:</strong> {selectedForConfirm.student?.fullName} ({selectedForConfirm.student?.studentCode})
-                </div>
-                <div>
-                  <strong>Parent Topic:</strong> {selectedForConfirm.reason}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Confirmed Date
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={confirmDate}
-                    onChange={(e) => setConfirmDate(e.target.value)}
-                    className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Confirmed Time
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={confirmTime}
-                    onChange={(e) => setConfirmTime(e.target.value)}
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Note to Parent (Visible on Portal)
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Please bring recent test papers."
-                  value={confirmNote}
-                  onChange={(e) => setConfirmNote(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setSelectedForConfirm(null)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isUpdatingStatus}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isUpdatingStatus && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Confirm Appointment</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Floating Action Toast */}
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 border border-zinc-800 dark:border-zinc-200 animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

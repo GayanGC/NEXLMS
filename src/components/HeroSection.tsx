@@ -45,13 +45,15 @@ function GoogleIcon() {
   );
 }
 
+const inputBaseClass =
+  "w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60";
+
 export default function HeroSection() {
   const router = useRouter();
   const [tab, setTab] = useState<AuthTab>("login");
   const [scale, setScale] = useState<ClassScale>("solo");
   const [showPassword, setShowPassword] = useState(false);
 
-  // Form states (Teacher & Staff)
   const [phoneOrEmail, setPhoneOrEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -59,7 +61,6 @@ export default function HeroSection() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
 
-  // Form states (Parent View)
   const [parentStudentCode, setParentStudentCode] = useState("");
   const [parentPhoneOrPin, setParentPhoneOrPin] = useState("");
 
@@ -67,7 +68,6 @@ export default function HeroSection() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Sync tab switching via custom events and URL hashes
   useEffect(() => {
     const handleTabSwitch = (e: Event) => {
       const customEvent = e as CustomEvent<AuthTab>;
@@ -86,9 +86,15 @@ export default function HeroSection() {
     return () => window.removeEventListener("nexlms-switch-tab", handleTabSwitch);
   }, []);
 
+  const switchTab = (nextTab: AuthTab) => {
+    setTab(nextTab);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading) return; // Prevent double submit
+    if (loading) return;
 
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -96,12 +102,11 @@ export default function HeroSection() {
 
     try {
       if (tab === "parent") {
-        // Parent View Authentication
         const cleanCode = parentStudentCode.toUpperCase().trim();
         const cleanPhone = parentPhoneOrPin.trim();
 
         if (!cleanCode || !cleanPhone) {
-          setErrorMessage("Please enter both Student Code and Parent Mobile Number (or last 4 digits).");
+          setErrorMessage("Enter both the Student Code and Parent Mobile Number (or last 4 digits).");
           setLoading(false);
           return;
         }
@@ -126,17 +131,16 @@ export default function HeroSection() {
           return;
         }
 
-        // Store verified session flag in sessionStorage
         try {
           sessionStorage.setItem(
             `parent_verified_${cleanCode}`,
             cleanPhone.replace(/\D/g, "").slice(-4)
           );
         } catch {
-          // Fallback if sessionStorage is disabled
+          // Ignore storage restrictions
         }
 
-        setSuccessMessage(`Verified for ${data.student?.fullName || cleanCode}! Redirecting to child portal...`);
+        setSuccessMessage(`Verified for ${data.student?.fullName || cleanCode}. Opening portal...`);
         setTimeout(() => {
           router.push(`/parent/${cleanCode}`);
         }, 500);
@@ -145,7 +149,7 @@ export default function HeroSection() {
 
       if (tab === "login") {
         if (!phoneOrEmail || !password) {
-          setErrorMessage("Please enter your phone/email and password.");
+          setErrorMessage("Enter your phone number or email and password.");
           setLoading(false);
           return;
         }
@@ -158,57 +162,62 @@ export default function HeroSection() {
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          setErrorMessage(data.error || "Login failed. Please check your credentials.");
+          setErrorMessage(data.error || "Sign in failed. Please check your credentials.");
           setLoading(false);
           return;
         }
 
-        setSuccessMessage("Login successful! Redirecting to your class portal...");
+        setSuccessMessage("Signed in. Redirecting to your portal...");
         setTimeout(() => {
           router.push(data.redirectUrl || "/portal");
-        }, 600);
-      } else {
-        // Register mode
-        if (!instituteName || !fullName || !phone || !password) {
-          setErrorMessage("Please fill in all required registration fields.");
-          setLoading(false);
-          return;
-        }
-
-        if (password.length < 8 || !/^(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
-          setErrorMessage("Password must be at least 8 characters long and contain at least 1 letter and 1 number.");
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch("/api/auth/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            instituteName,
-            instituteOrClassName: instituteName,
-            fullName,
-            phone,
-            email: email.trim().length > 0 ? email.trim() : undefined,
-            password,
-            studentScale: scale === "solo" ? "< 100 Students" : scale === "mega" ? "1,000 - 5,000 Students" : "Institute (Multi-Hall)",
-            tenantType: scale === "solo" ? "SOLO_TEACHER" : "INSTITUTE",
-            accountType: scale === "solo" ? "SOLO_TEACHER" : "INSTITUTE",
-          }),
-        });
-        const data = await res.json();
-
-        if (!res.ok || !data.success) {
-          setErrorMessage(data.error || "Registration failed. Please check your details.");
-          setLoading(false);
-          return;
-        }
-
-        setSuccessMessage("Onboarding complete! Redirecting to your dashboard...");
-        setTimeout(() => {
-          router.push(data.redirectUrl || "/portal");
-        }, 600);
+        }, 500);
+        return;
       }
+
+      if (!instituteName || !fullName || !phone || !password) {
+        setErrorMessage("Please fill in all required registration fields.");
+        setLoading(false);
+        return;
+      }
+
+      if (password.length < 8 || !/^(?=.*[A-Za-z])(?=.*\d)/.test(password)) {
+        setErrorMessage("Password must be at least 8 characters with at least 1 letter and 1 number.");
+        setLoading(false);
+        return;
+      }
+
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          instituteName,
+          instituteOrClassName: instituteName,
+          fullName,
+          phone,
+          email: email.trim().length > 0 ? email.trim() : undefined,
+          password,
+          studentScale:
+            scale === "solo"
+              ? "< 100 Students"
+              : scale === "mega"
+                ? "1,000 - 5,000 Students"
+                : "Institute (Multi-Hall)",
+          tenantType: scale === "solo" ? "SOLO_TEACHER" : "INSTITUTE",
+          accountType: scale === "solo" ? "SOLO_TEACHER" : "INSTITUTE",
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setErrorMessage(data.error || "Registration failed. Please check your details.");
+        setLoading(false);
+        return;
+      }
+
+      setSuccessMessage("Account created. Redirecting to your dashboard...");
+      setTimeout(() => {
+        router.push(data.redirectUrl || "/portal");
+      }, 500);
     } catch {
       setErrorMessage("Network error. Please check your internet connection.");
       setLoading(false);
@@ -216,57 +225,42 @@ export default function HeroSection() {
   };
 
   return (
-    <section className="relative pt-24 pb-16 md:pt-28 md:pb-24 ambient-mesh border-b border-zinc-200/80 dark:border-zinc-800 overflow-x-hidden">
+    <section className="pt-24 pb-16 md:pt-28 md:pb-20 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 overflow-x-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          
-          {/* Left Column: Heading + Interactive Form */}
           <div className="lg:col-span-7 flex flex-col justify-center">
-            
-            {/* Main Heading */}
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.15] mb-4">
-              The Unified Operating System for Sri Lanka&apos;s Tuition Classes
+            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight text-zinc-950 dark:text-white leading-[1.15] mb-4">
+              Run Your Tuition Class Without Paper Cards or Leaked Videos
             </h1>
 
-            {/* Subheading */}
-            <p className="text-base sm:text-lg text-zinc-600 dark:text-zinc-400 font-normal leading-relaxed mb-6 sm:mb-8 max-w-2xl">
-              Engineered for island-rank teachers and mega institutes. Handle physical hall barcode scans, single-device anti-leak video streaming, and parent SMS alerts at sub-second speeds.
+            <p className="text-base text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6 sm:mb-8 max-w-2xl">
+              Built for Sri Lankan A/L and O/L teachers. Scan student IDs at the hall gate, send instant parent SMS alerts, track monthly fees, and stream watermarked recordings.
             </p>
 
-            {/* Quick Interactive Login / Register Card */}
             <div
               id="login-card"
-              className="bg-white border border-zinc-200 shadow-md dark:bg-zinc-900 dark:border-zinc-800 dark:shadow-none rounded-2xl p-5 sm:p-6 max-w-xl w-full"
+              className="surface-card rounded-2xl p-5 sm:p-6 max-w-xl w-full"
             >
-              {/* Segmented Tabs (3 tabs with 44px min tap targets) */}
-              <div className="grid grid-cols-3 p-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-xl mb-5 border border-zinc-200/70 dark:border-zinc-700/60">
+              <div className="grid grid-cols-3 p-1 bg-zinc-100 dark:bg-zinc-900 rounded-xl mb-5 border border-zinc-200 dark:border-zinc-800 gap-1">
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => {
-                    setTab("login");
-                    setErrorMessage(null);
-                    setSuccessMessage(null);
-                  }}
-                  className={`min-h-[44px] px-1 sm:px-2 py-2 text-[11px] sm:text-xs md:text-sm font-medium rounded-lg transition-all flex items-center justify-center text-center leading-tight ${
+                  onClick={() => switchTab("login")}
+                  className={`min-h-[44px] px-2 text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center justify-center text-center ${
                     tab === "login"
-                      ? "bg-[#FF5A26] text-white shadow-sm font-semibold"
+                      ? "bg-[#E04818] text-white font-semibold"
                       : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
                   }`}
                 >
-                  Login to Portal
+                  Portal Login
                 </button>
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => {
-                    setTab("register");
-                    setErrorMessage(null);
-                    setSuccessMessage(null);
-                  }}
-                  className={`min-h-[44px] px-1 sm:px-2 py-2 text-[11px] sm:text-xs md:text-sm font-medium rounded-lg transition-all flex items-center justify-center text-center leading-tight ${
+                  onClick={() => switchTab("register")}
+                  className={`min-h-[44px] px-2 text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center justify-center text-center ${
                     tab === "register"
-                      ? "bg-[#FF5A26] text-white shadow-sm font-semibold"
+                      ? "bg-[#E04818] text-white font-semibold"
                       : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
                   }`}
                 >
@@ -275,14 +269,10 @@ export default function HeroSection() {
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => {
-                    setTab("parent");
-                    setErrorMessage(null);
-                    setSuccessMessage(null);
-                  }}
-                  className={`min-h-[44px] px-1 sm:px-2 py-2 text-[11px] sm:text-xs md:text-sm font-medium rounded-lg transition-all flex items-center justify-center text-center leading-tight ${
+                  onClick={() => switchTab("parent")}
+                  className={`min-h-[44px] px-2 text-xs sm:text-sm font-medium rounded-lg transition-colors flex items-center justify-center text-center ${
                     tab === "parent"
-                      ? "bg-[#0D5C52] text-white shadow-sm font-semibold"
+                      ? "bg-[#0D5C52] text-white font-semibold"
                       : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100"
                   }`}
                 >
@@ -290,31 +280,29 @@ export default function HeroSection() {
                 </button>
               </div>
 
-              {/* Status alerts */}
               {errorMessage && (
-                <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
+                <div className="mb-4 p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-400 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{errorMessage}</span>
                 </div>
               )}
 
               {successMessage && (
-                <div className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div className="mb-4 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>{successMessage}</span>
                 </div>
               )}
 
-              {/* Segmented Selector for Class Scale (when in register mode) */}
               {tab === "register" && (
                 <div className="mb-4">
                   <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                    Select Class Operating Scale:
+                    Class Size
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {[
                       { id: "solo", label: "Solo Teacher (<100)" },
-                      { id: "mega", label: "Mega Class (5,000+)" },
+                      { id: "mega", label: "Large Batch (500+)" },
                       { id: "institute", label: "Institute Owner" },
                     ].map((item) => (
                       <button
@@ -322,10 +310,10 @@ export default function HeroSection() {
                         type="button"
                         disabled={loading}
                         onClick={() => setScale(item.id as ClassScale)}
-                        className={`min-h-[44px] px-2 py-2 text-xs font-medium text-center rounded-lg border transition-all flex items-center justify-center ${
+                        className={`min-h-[44px] px-2.5 text-xs font-medium rounded-lg border transition-colors flex items-center justify-center ${
                           scale === item.id
-                            ? "bg-[#0D5C52] text-white border-[#0D5C52] shadow-sm"
-                            : "bg-zinc-100 text-zinc-800 border-zinc-200 hover:bg-zinc-200 dark:bg-zinc-800/80 dark:text-zinc-200 dark:border-zinc-700 dark:hover:bg-zinc-700"
+                            ? "bg-[#0D5C52] text-white border-[#0D5C52]"
+                            : "bg-zinc-50 text-zinc-800 border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-800 dark:hover:bg-zinc-800"
                         }`}
                       >
                         {item.label}
@@ -335,7 +323,6 @@ export default function HeroSection() {
                 </div>
               )}
 
-              {/* Inputs */}
               <form onSubmit={handleSubmit} className="space-y-3.5">
                 {tab === "parent" ? (
                   <>
@@ -351,12 +338,12 @@ export default function HeroSection() {
                           value={parentStudentCode}
                           onChange={(e) => setParentStudentCode(e.target.value.toUpperCase().trim())}
                           placeholder="e.g. STU-1042"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm font-mono tracking-wider bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60 uppercase"
+                          className={`${inputBaseClass} font-mono tabular-nums tracking-wider uppercase`}
                         />
                         <GraduationCap className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
                       <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        Found on student ID card, fee receipts, or attendance SMS alerts.
+                        Printed on your child&apos;s class card, receipt, or attendance SMS.
                       </p>
                     </div>
 
@@ -367,17 +354,18 @@ export default function HeroSection() {
                       <div className="relative">
                         <input
                           type="text"
+                          inputMode="numeric"
                           required
                           disabled={loading}
                           value={parentPhoneOrPin}
                           onChange={(e) => setParentPhoneOrPin(e.target.value)}
                           placeholder="e.g. 077 123 4567 or 4567"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                          className={`${inputBaseClass} tabular-nums`}
                         />
                         <Phone className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
                       <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        No password required. Enter your registered mobile number or its last 4 digits.
+                        No password needed. Enter your registered mobile number or its last 4 digits.
                       </p>
                     </div>
                   </>
@@ -395,7 +383,7 @@ export default function HeroSection() {
                           value={instituteName}
                           onChange={(e) => setInstituteName(e.target.value)}
                           placeholder="e.g. Bandara Physics Academy"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                          className={inputBaseClass}
                         />
                         <Building2 className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
@@ -413,7 +401,7 @@ export default function HeroSection() {
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
                           placeholder="e.g. Ajith Bandara"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                          className={inputBaseClass}
                         />
                         <User className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
@@ -421,17 +409,18 @@ export default function HeroSection() {
 
                     <div>
                       <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                        Sri Lankan Mobile Number <span className="text-red-500">*</span>
+                        Mobile Number <span className="text-red-500">*</span>
                       </label>
                       <div className="relative">
                         <input
                           type="tel"
+                          inputMode="tel"
                           required
                           disabled={loading}
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="077 123 4567"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                          className={`${inputBaseClass} tabular-nums`}
                         />
                         <Phone className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
@@ -448,7 +437,7 @@ export default function HeroSection() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="teacher@example.com"
-                          className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                          className={inputBaseClass}
                         />
                         <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       </div>
@@ -457,7 +446,7 @@ export default function HeroSection() {
                 ) : (
                   <div>
                     <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                      Email address or Mobile number
+                      Mobile Number or Email
                     </label>
                     <div className="relative">
                       <input
@@ -467,7 +456,7 @@ export default function HeroSection() {
                         value={phoneOrEmail}
                         onChange={(e) => setPhoneOrEmail(e.target.value)}
                         placeholder="e.g. 077 123 4567 or teacher@gmail.com"
-                        className="w-full min-h-[44px] pl-9 pr-3.5 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                        className={inputBaseClass}
                       />
                       <Mail className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                     </div>
@@ -481,8 +470,11 @@ export default function HeroSection() {
                         Password
                       </label>
                       {tab === "login" && (
-                        <a href="#" className="text-xs font-medium text-[#0D5C52] dark:text-emerald-400 hover:underline">
-                          Forgot password?
+                        <a
+                          href="#contact"
+                          className="text-xs font-medium text-[#0D5C52] dark:text-emerald-400 hover:underline"
+                        >
+                          Need help?
                         </a>
                       )}
                     </div>
@@ -494,49 +486,48 @@ export default function HeroSection() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="••••••••••••"
-                        className="w-full min-h-[44px] pl-9 pr-11 py-2.5 text-sm bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]/20 dark:focus:ring-emerald-500/20 focus:border-[#0D5C52] transition-colors disabled:opacity-60"
+                        className={`${inputBaseClass} pr-11`}
                       />
                       <Lock className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
                       <button
                         type="button"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                         onClick={() => setShowPassword(!showPassword)}
-                        className="w-11 h-11 flex items-center justify-center absolute right-0 top-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
+                        className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center absolute right-0 top-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                     {tab === "register" && (
                       <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                        Must be at least 8 characters with at least 1 letter and 1 number.
+                        Minimum 8 characters, including at least 1 letter and 1 number.
                       </p>
                     )}
                   </div>
                 )}
 
-                {/* Primary Button (44px min tap target) */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`w-full min-h-[44px] py-2.5 px-4 text-sm font-medium rounded-lg text-white active:scale-[0.99] shadow-sm transition-colors duration-150 flex items-center justify-center gap-2 mt-3 disabled:opacity-70 disabled:cursor-not-allowed ${
+                  className={`w-full min-h-[44px] py-2.5 px-4 text-sm font-medium rounded-lg text-white transition-colors flex items-center justify-center gap-2 mt-3 disabled:opacity-70 disabled:cursor-not-allowed ${
                     tab === "parent"
                       ? "bg-[#0D5C52] hover:bg-[#09433c]"
-                      : "bg-[#FF5A26] hover:bg-[#E04818]"
+                      : "bg-[#E04818] hover:bg-[#c83e13]"
                   }`}
                 >
                   {loading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>{tab === "parent" ? "Verifying student..." : "Processing..."}</span>
+                      <span>{tab === "parent" ? "Verifying student..." : "Signing in..."}</span>
                     </>
                   ) : (
                     <>
                       <span>
                         {tab === "parent"
-                          ? "View Child's Attendance & Fees"
+                          ? "View Attendance & Fees"
                           : tab === "login"
-                          ? "Enter Class Portal"
-                          : "Complete Free Institute Onboarding"}
+                            ? "Enter Class Portal"
+                            : "Create Class Account"}
                       </span>
                       <ArrowRight className="w-4 h-4" />
                     </>
@@ -545,57 +536,51 @@ export default function HeroSection() {
 
                 {tab !== "parent" ? (
                   <>
-                    {/* Divider */}
                     <div className="relative my-3 flex items-center justify-center">
                       <div className="border-t border-zinc-200 dark:border-zinc-800 w-full" />
-                      <span className="bg-white dark:bg-zinc-900 px-2 text-[11px] font-mono uppercase text-zinc-400 absolute">
+                      <span className="bg-white dark:bg-[#111114] px-2 text-[11px] font-mono uppercase text-zinc-400 absolute">
                         or
                       </span>
                     </div>
 
-                    {/* Secondary Button (44px min tap target) */}
                     <button
                       type="button"
                       disabled={loading}
-                      className="w-full min-h-[44px] py-2 px-4 text-sm font-medium rounded-lg bg-zinc-100 text-zinc-800 border border-zinc-200 hover:bg-zinc-200 hover:text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-200 dark:border-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-white transition-colors duration-150 active:scale-[0.99] shadow-sm flex items-center justify-center gap-2"
+                      className="w-full min-h-[44px] py-2 px-4 text-sm font-medium rounded-lg bg-zinc-50 text-zinc-800 border border-zinc-200 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-800 dark:hover:bg-zinc-800 transition-colors flex items-center justify-center gap-2"
                     >
                       <GoogleIcon />
                       <span>Continue with Google</span>
                     </button>
                   </>
                 ) : (
-                  <div className="mt-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300 flex items-start gap-2.5">
+                  <div className="mt-3 p-3 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2.5">
                     <ShieldCheck className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-semibold block text-emerald-900 dark:text-emerald-200">
-                        Instant Student Academic Access
-                      </span>
-                      <span className="text-[11px] text-emerald-700 dark:text-emerald-400 leading-normal">
-                        Check real-time gate attendance, monthly fee payment cards, homework worksheets, and schedule teacher consultations.
+                      <span className="font-semibold block">Direct Parent Access</span>
+                      <span className="text-[11px] text-emerald-800 dark:text-emerald-300 leading-normal">
+                        Check hall attendance, monthly fee status, exam marks, and request teacher meetings.
                       </span>
                     </div>
                   </div>
                 )}
               </form>
 
-              {/* Helper footnote */}
-              <div className="mt-4 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+              <div className="mt-4 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
                 <span className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-[#0D5C52] dark:text-emerald-400" />
-                  PayHere Gateway Verified
+                  PayHere & LANKAQR Ready
                 </span>
-                <span className="font-mono">256-bit SSL • CBSL Guard</span>
+                <span className="font-mono">256-bit SSL</span>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Clean, Bold, Focused Student Photography */}
           <div className="lg:col-span-5 flex flex-col items-center">
-            <div className="w-full max-w-md rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-md bg-white dark:bg-zinc-900 p-2">
+            <div className="w-full max-w-md rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1.5">
               <div className="relative aspect-[3/4] w-full rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800">
                 <Image
                   src="/student-hero.jpg"
-                  alt="Sri Lankan student with study materials giving a thumbs up"
+                  alt="Sri Lankan student with study materials"
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 420px"
@@ -604,7 +589,6 @@ export default function HeroSection() {
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </section>

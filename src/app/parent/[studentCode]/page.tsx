@@ -23,6 +23,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import ThemeToggle from "@/components/ThemeToggle";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 
 interface PublicStudentMeta {
   studentName: string;
@@ -176,6 +178,12 @@ function ParentPortalContent() {
   const [tuteReason, setTuteReason] = useState("");
   const [isSubmittingTute, setIsSubmittingTute] = useState(false);
 
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
+    setTimeout(() => setToast(null), 3500);
+  };
+
   // Load public student meta
   useEffect(() => {
     async function loadMeta() {
@@ -294,12 +302,12 @@ function ParentPortalContent() {
         );
         setIsAppointmentModalOpen(false);
         setAppReason("");
-        alert("Consultation request submitted to teacher successfully.");
+        showToast("Consultation request submitted to teacher.");
       } else {
-        alert(data.error || "Failed to submit request");
+        showToast(data.error || "Failed to submit request", "error");
       }
     } catch {
-      alert("Error submitting request");
+      showToast("Error submitting request", "error");
     } finally {
       setIsSubmittingApp(false);
     }
@@ -329,12 +337,12 @@ function ParentPortalContent() {
         );
         setIsTuteModalOpen(false);
         setTuteReason("");
-        alert("Tutorial access request submitted for teacher approval.");
+        showToast("Tutorial access request submitted for approval.");
       } else {
-        alert(data.error || "Failed to submit tutorial request");
+        showToast(data.error || "Failed to submit tutorial request", "error");
       }
     } catch {
-      alert("Error submitting tutorial request");
+      showToast("Error submitting tutorial request", "error");
     } finally {
       setIsSubmittingTute(false);
     }
@@ -389,50 +397,48 @@ function ParentPortalContent() {
             </p>
           </div>
 
-          {/* Verification Form Card */}
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-7 shadow-sm space-y-5">
+          <div className="surface-card rounded-2xl p-6 sm:p-7 space-y-5">
             <div className="space-y-1">
-              <h2 className="text-sm font-bold text-zinc-950 dark:text-white flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-zinc-950 dark:text-white flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
-                Security Verification
+                Parent Verification
               </h2>
               <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                For student privacy and academic security, please enter the <strong>last 4 digits</strong> of your registered parent mobile phone number.
+                Enter the <strong>last 4 digits</strong> of your registered parent mobile number.
               </p>
             </div>
 
             <form onSubmit={handleVerify} className="space-y-4">
               {verifyError && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 rounded-xl text-xs text-red-700 dark:text-red-300">
+                <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-700 dark:text-red-300">
                   {verifyError}
                 </div>
               )}
 
               <div>
                 <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  Last 4 Digits of Mobile Number:
+                  Last 4 Digits of Mobile Number
                 </label>
-                <div className="relative">
-                  <input
-                    type="password"
-                    maxLength={4}
-                    pattern="\d{4}"
-                    required
-                    placeholder="••••"
-                    value={last4Phone}
-                    onChange={(e) => setLast4Phone(e.target.value.replace(/\D/g, ""))}
-                    className="w-full text-center tracking-[1em] text-lg font-mono px-4 py-2.5 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                  />
-                </div>
-                <div className="text-[11px] text-zinc-400 text-center mt-1.5">
-                  Example: If phone is 077 123 4567, enter 4567
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  pattern="\d{4}"
+                  required
+                  placeholder="••••"
+                  value={last4Phone}
+                  onChange={(e) => setLast4Phone(e.target.value.replace(/\D/g, ""))}
+                  className="w-full min-h-[44px] text-center tracking-[0.75em] text-lg font-mono tabular-nums px-4 py-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+                />
+                <div className="text-[11px] text-zinc-500 text-center mt-1.5 tabular-nums">
+                  Example: for 077 123 4567, enter 4567
                 </div>
               </div>
 
               <button
                 type="submit"
                 disabled={isVerifying || last4Phone.length !== 4}
-                className="w-full min-h-[44px] px-4 py-2.5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[44px] px-4 py-2.5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-lg disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
               >
                 {isVerifying ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -652,10 +658,47 @@ function ParentPortalContent() {
             </div>
           ) : (
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                 Evaluation Breakdown
               </h3>
-              <div className="overflow-x-auto -mx-5 px-5 sm:mx-0 sm:px-0">
+              <div className="md:hidden divide-y divide-zinc-200 dark:divide-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden">
+                {exams.map((res) => (
+                  <div key={res.examId} className="p-3.5 bg-white dark:bg-zinc-900 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                          {res.title}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-zinc-500">
+                          {res.examDate}
+                        </div>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded text-[11px] font-semibold font-mono border shrink-0 ${getGradeColor(
+                          res.grade
+                        )}`}
+                      >
+                        Grade {res.grade}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-mono tabular-nums pt-1">
+                      <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                        {res.isAbsent ? "ABSENT" : `${res.marksObtained} / ${res.maxMarks}`}
+                        {res.percentage !== null && !res.isAbsent ? ` (${Math.round(res.percentage)}%)` : ""}
+                      </span>
+                      <span className="text-zinc-500">
+                        {res.rank ? `Rank #${res.rank}/${res.totalParticipants}` : `Avg ${res.classAverage}%`}
+                      </span>
+                    </div>
+                    {res.remarks && (
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        &ldquo;{res.remarks}&rdquo;
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="border-b border-zinc-200 dark:border-zinc-800 text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
@@ -987,142 +1030,120 @@ function ParentPortalContent() {
         </div>
       </div>
 
-      {/* MODAL 1: REQUEST MEETING */}
-      {isAppointmentModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Request Meeting with Tutor
-              </h2>
-              <button
-                onClick={() => setIsAppointmentModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAppointmentRequest} className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Preferred Date
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={appDate}
-                  onChange={(e) => setAppDate(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Topic / Reason for Discussion
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="e.g. Discuss second-term exam marks and homework progress."
-                  value={appReason}
-                  onChange={(e) => setAppReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsAppointmentModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingApp}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmittingApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Submit Request</span>
-                </button>
-              </div>
-            </form>
+      <Modal
+        open={isAppointmentModalOpen}
+        onClose={() => setIsAppointmentModalOpen(false)}
+        title="Request Meeting with Teacher"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleAppointmentRequest} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Preferred Date
+            </label>
+            <input
+              type="date"
+              required
+              value={appDate}
+              onChange={(e) => setAppDate(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
           </div>
-        </div>
-      )}
 
-      {/* MODAL 2: REQUEST MISSED TUTE */}
-      {isTuteModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Request Missed Lesson Tutorial
-              </h2>
-              <button
-                onClick={() => setIsTuteModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleTuteRequest} className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Select Tutorial Worksheet
-                </label>
-                <select
-                  value={selectedTuteId}
-                  onChange={(e) => setSelectedTuteId(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                >
-                  {verifiedData.tutes.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.title} ({t.month})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Reason for Absence
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="e.g. Absent on Sunday due to viral fever; requesting worksheet for self-study."
-                  value={tuteReason}
-                  onChange={(e) => setTuteReason(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsTuteModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingTute}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isSubmittingTute && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Request Tute</span>
-                </button>
-              </div>
-            </form>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Topic / Reason
+            </label>
+            <textarea
+              rows={3}
+              required
+              placeholder="e.g. Discuss term exam marks and homework progress."
+              value={appReason}
+              onChange={(e) => setAppReason(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsAppointmentModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingApp}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isSubmittingApp && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Submit Request</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={isTuteModalOpen}
+        onClose={() => setIsTuteModalOpen(false)}
+        title="Request Missed Lesson Tute"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleTuteRequest} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Select Tutorial Worksheet
+            </label>
+            <select
+              value={selectedTuteId}
+              onChange={(e) => setSelectedTuteId(e.target.value)}
+              required
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            >
+              {verifiedData.tutes.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title} ({t.month})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Reason for Absence
+            </label>
+            <textarea
+              rows={3}
+              required
+              placeholder="e.g. Absent on Sunday due to fever; requesting worksheet for self-study."
+              value={tuteReason}
+              onChange={(e) => setTuteReason(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsTuteModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingTute}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isSubmittingTute && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Request Tute</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

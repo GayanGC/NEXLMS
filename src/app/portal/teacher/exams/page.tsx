@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 import {
   ClipboardCheck,
   Plus,
@@ -114,6 +116,11 @@ export default function TeacherExamsPage() {
   const [isLoadingMarks, setIsLoadingMarks] = useState(false);
   const [isSavingMarks, setIsSavingMarks] = useState(false);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   // Bulk Entry Filters
   const [searchQuery, setSearchQuery] = useState("");
@@ -320,10 +327,10 @@ export default function TeacherExamsPage() {
           setExams(listData.exams || []);
         }
       } else {
-        alert(data.error || "Failed to save marks.");
+        showToast(data.error || "Failed to save marks.", "error");
       }
     } catch {
-      alert("Error saving marks. Please check your connection.");
+      showToast("Error saving marks. Please check your connection.", "error");
     } finally {
       setIsSavingMarks(false);
     }
@@ -635,8 +642,82 @@ ${window.location.origin}/parent/${student.studentCode}`;
               No students match the active filter.
             </div>
           ) : (
-            <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
+            <div className="surface-card rounded-xl overflow-hidden">
+              <div className="md:hidden divide-y divide-zinc-200 dark:divide-zinc-800">
+                {filteredStudents.map((student) => (
+                  <div key={student.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                          {student.fullName}
+                        </div>
+                        <div className="text-[11px] font-mono tabular-nums text-zinc-500">
+                          {student.studentCode}
+                          {student.rank ? ` • Rank #${student.rank}` : ""}
+                        </div>
+                      </div>
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-md text-xs font-mono font-semibold border ${getGradeBadgeColor(
+                          student.grade
+                        )}`}
+                      >
+                        {student.grade}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={activeExam.maxMarks}
+                        step="0.5"
+                        disabled={student.isAbsent}
+                        value={
+                          student.isAbsent
+                            ? ""
+                            : student.marksObtained !== null
+                              ? student.marksObtained
+                              : ""
+                        }
+                        onChange={(e) => handleMarkChange(student.id, e.target.value)}
+                        placeholder={`Marks / ${activeExam.maxMarks}`}
+                        className="flex-1 min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums font-semibold rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52] disabled:opacity-40"
+                      />
+                      <label className="min-h-[44px] px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer shrink-0">
+                        <input
+                          type="checkbox"
+                          checked={student.isAbsent}
+                          onChange={(e) => handleAbsentToggle(student.id, e.target.checked)}
+                          className="w-4 h-4 rounded border-zinc-300 text-rose-600 focus:ring-rose-500"
+                        />
+                        <span className={student.isAbsent ? "text-rose-600 font-semibold" : ""}>
+                          AB
+                        </span>
+                      </label>
+                      <a
+                        href={generateWhatsAppLink(student)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Share results with parent (${student.parentPhone})`}
+                        className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
+                      >
+                        <Share2 className="w-4 h-4" />
+                      </a>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={student.remarks}
+                      onChange={(e) => handleRemarksChange(student.id, e.target.value)}
+                      placeholder="Remark (optional)"
+                      className="w-full min-h-[44px] px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-zinc-50 dark:bg-zinc-950/80 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono text-[11px] uppercase">
                     <tr>
@@ -787,122 +868,103 @@ ${window.location.origin}/parent/${student.studentCode}`;
         </div>
       )}
 
-      {/* MODAL: CREATE NEW EXAM */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ClipboardCheck className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />
-                <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                  Create Class Exam
-                </h2>
-              </div>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        open={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        title="Create Class Exam"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleCreateExam} className="space-y-4">
+          {createError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{createError}</span>
             </div>
+          )}
 
-            <form onSubmit={handleCreateExam} className="p-5 space-y-4">
-              {createError && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 rounded-xl text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{createError}</span>
-                </div>
-              )}
-
-              {/* Class Selection */}
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Target Tuition Class <span className="text-red-500">*</span>
-                </label>
-                <select
-                  required
-                  value={newClassId}
-                  onChange={(e) => setNewClassId(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                >
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} • {c.grade} ({c.subject})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Exam Title */}
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Exam Title / Paper Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. 1st Term Mid Evaluation, Unit 04 Spot Test"
-                  className="w-full min-h-[44px] px-3.5 py-2 text-xs rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                {/* Exam Date */}
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Exam Date <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={newExamDate}
-                    onChange={(e) => setNewExamDate(e.target.value)}
-                    className="w-full min-h-[44px] px-3 py-2 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                  />
-                </div>
-
-                {/* Maximum Marks */}
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                    Maximum Marks <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={1000}
-                    required
-                    value={newMaxMarks}
-                    onChange={(e) => setNewMaxMarks(e.target.value)}
-                    placeholder="100"
-                    className="w-full min-h-[44px] px-3 py-2 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                  />
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isCreating}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5 transition-colors"
-                >
-                  {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Create & Enter Marks</span>
-                </button>
-              </div>
-            </form>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Target Class <span className="text-red-500">*</span>
+            </label>
+            <select
+              required
+              value={newClassId}
+              onChange={(e) => setNewClassId(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} • {c.grade} ({c.subject})
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Exam Title <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              required
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="e.g. 1st Term Mid Evaluation"
+              className="w-full min-h-[44px] px-3.5 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Exam Date <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="date"
+              required
+              value={newExamDate}
+              onChange={(e) => setNewExamDate(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Maximum Marks <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1000}
+              required
+              value={newMaxMarks}
+              onChange={(e) => setNewMaxMarks(e.target.value)}
+              placeholder="100"
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isCreating}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5 transition-colors"
+            >
+              {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Create & Enter Marks</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

@@ -17,8 +17,9 @@ import {
   BookOpen,
   AlertCircle,
   Loader2,
-  Sparkles,
 } from "lucide-react";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 
 interface TuitionClass {
   id: string;
@@ -104,10 +105,9 @@ export default function TeacherPortalOverviewPage() {
   // Search
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Toast feedback state
-  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" } | null>(null);
-  const showToast = (message: string, type: "success" | "info" = "success") => {
-    setToast({ message, type });
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
     setTimeout(() => setToast(null), 3500);
   };
 
@@ -237,10 +237,10 @@ export default function TeacherPortalOverviewPage() {
         showToast("Attendance saved successfully!");
         loadData();
       } else {
-        alert(data.error || "Failed to save attendance");
+        showToast(data.error || "Failed to save attendance", "error");
       }
     } catch {
-      alert("Network error while saving attendance");
+      showToast("Network error while saving attendance", "error");
     } finally {
       setIsSavingAttendance(false);
     }
@@ -289,10 +289,10 @@ export default function TeacherPortalOverviewPage() {
         showToast(`Fee status for ${student.fullName} marked as ${newStatus}`);
         loadData();
       } else {
-        alert(data.error || "Failed to update fee");
+        showToast(data.error || "Failed to update fee", "error");
       }
     } catch {
-      alert("Error updating fee");
+      showToast("Error updating fee", "error");
     } finally {
       setIsTogglingFee(null);
     }
@@ -325,11 +325,11 @@ export default function TeacherPortalOverviewPage() {
       {/* Header & Quick Action Buttons */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-            Solo Tutor Hub
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+            Teacher Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-            Manage tuition classes, rapid attendance checklists, fee collection, and parent portals.
+            Manage classes, gate attendance, monthly fees, and parent links.
           </p>
         </div>
 
@@ -342,25 +342,24 @@ export default function TeacherPortalOverviewPage() {
               setNewStudentSuccess(null);
               setIsAddStudentOpen(true);
             }}
-            className="min-h-[44px] px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 text-zinc-800 dark:text-zinc-200 text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-4 py-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-colors"
           >
             <Users className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
-            <span>+ Quick Add Student</span>
+            <span>Add Student</span>
           </button>
 
           <button
             onClick={() => setIsAddClassOpen(true)}
-            className="min-h-[44px] px-4 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center gap-2 transition-colors"
+            className="min-h-[44px] px-4 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Add Class</span>
+            <span>Add Class</span>
           </button>
         </div>
       </div>
 
-      {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+        <div className="surface-card rounded-xl p-5">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-mono">
             <span>Enrolled Students</span>
             <Users className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
@@ -368,12 +367,12 @@ export default function TeacherPortalOverviewPage() {
           <div className="text-2xl font-bold font-mono text-zinc-950 dark:text-white mt-2 tabular-nums">
             {metrics.totalStudents}
           </div>
-          <div className="text-[11px] text-zinc-500 mt-1">
-            Across {metrics.totalClasses} active tuition classes
+          <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
+            Across {metrics.totalClasses} active classes
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+        <div className="surface-card rounded-xl p-5">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-mono">
             <span>Active Classes</span>
             <BookOpen className="w-4 h-4 text-[#0D5C52] dark:text-emerald-400" />
@@ -386,16 +385,16 @@ export default function TeacherPortalOverviewPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm">
+        <div className="surface-card rounded-xl p-5">
           <div className="flex items-center justify-between text-zinc-500 text-xs font-mono">
-            <span>Fees Collected This Month</span>
-            <DollarSign className="w-4 h-4 text-[#FF5A26]" />
+            <span>Collected This Month</span>
+            <DollarSign className="w-4 h-4 text-[#E04818]" />
           </div>
           <div className="text-2xl font-bold font-mono text-zinc-950 dark:text-white mt-2 tabular-nums">
-            Rs. {metrics.totalCollected.toLocaleString()}
+            LKR {metrics.totalCollected.toLocaleString()}
           </div>
-          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
-            Target month: {new Date().toISOString().slice(0, 7)}
+          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-mono tabular-nums">
+            Month: {new Date().toISOString().slice(0, 7)}
           </div>
         </div>
       </div>
@@ -414,7 +413,7 @@ export default function TeacherPortalOverviewPage() {
             placeholder="Search class or grade..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            className="w-full min-h-[44px] pl-9 pr-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
           />
         </div>
       </div>
@@ -436,27 +435,27 @@ export default function TeacherPortalOverviewPage() {
           </p>
           <button
             onClick={() => setIsAddClassOpen(true)}
-            className="mt-4 px-4 py-2 bg-[#0D5C52] text-white text-xs font-medium rounded-xl shadow-sm hover:bg-[#09433c]"
+            className="mt-4 min-h-[44px] px-4 py-2 bg-[#0D5C52] text-white text-xs font-medium rounded-lg hover:bg-[#09433c] transition-colors"
           >
-            + Create First Class
+            Create First Class
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredClasses.map((cls) => {
             const classStudents = students.filter((s) => s.classId === cls.id);
             return (
               <div
                 key={cls.id}
-                className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                className="surface-card rounded-xl p-5 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-mono font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                       {cls.grade}
                     </span>
-                    <span className="text-xs font-mono font-semibold text-zinc-900 dark:text-zinc-100">
-                      Rs. {cls.monthlyFee.toLocaleString()} / mo
+                    <span className="text-xs font-mono tabular-nums font-semibold text-zinc-900 dark:text-zinc-100">
+                      LKR {cls.monthlyFee.toLocaleString()} / mo
                     </span>
                   </div>
 
@@ -592,13 +591,7 @@ export default function TeacherPortalOverviewPage() {
         />
       )}
 
-      {/* Floating Action Toast */}
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 border border-zinc-800 dark:border-zinc-200 animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
-          <span>{toast.message}</span>
-        </div>
-      )}
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }
@@ -657,149 +650,132 @@ function AddClassModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            Create Tuition Class
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-          >
-            <X className="w-5 h-5" />
-          </button>
+    <Modal open onClose={onClose} title="Create Tuition Class" maxWidthClass="max-w-lg">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {formError && (
+          <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs">
+            {formError}
+          </div>
+        )}
+
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Class Title
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="e.g. 2026 Combined Maths Theory"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {formError && (
-            <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 rounded-xl text-xs">
-              {formError}
-            </div>
-          )}
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Subject
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Mathematics"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Class Title
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. 2026 Combined Maths Theory"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Target Grade
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Grade 11 or 2026 A/L"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Subject
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Mathematics"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Target Grade
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Grade 11 or 2026 A/L"
-                value={grade}
-                onChange={(e) => setGrade(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              />
-            </div>
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Monthly Fee (LKR)
+          </label>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="100"
+            required
+            value={monthlyFee}
+            onChange={(e) => setMonthlyFee(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Monthly Fee (LKR)
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="100"
-                required
-                value={monthlyFee}
-                onChange={(e) => setMonthlyFee(e.target.value)}
-                className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Schedule & Hall
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Saturdays 01:30 PM - 05:30 PM"
-                value={scheduleText}
-                onChange={(e) => setScheduleText(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              />
-            </div>
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Schedule & Hall
+          </label>
+          <input
+            type="text"
+            required
+            placeholder="e.g. Saturdays 01:30 PM - 05:30 PM"
+            value={scheduleText}
+            onChange={(e) => setScheduleText(e.target.value)}
+            className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
+        </div>
 
-          <div>
-            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-              Active Broadcast Notice (Visible on Parent Portal)
-            </label>
-            <textarea
-              rows={2}
-              placeholder="e.g. Mid-term exam paper will be held this Sunday. Bring calculator."
-              value={activeNotice}
-              onChange={(e) => setActiveNotice(e.target.value)}
-              className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-            />
-          </div>
+        <div>
+          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+            Notice for Parents (Optional)
+          </label>
+          <textarea
+            rows={2}
+            placeholder="e.g. Mid-term paper will be held this Sunday."
+            value={activeNotice}
+            onChange={(e) => setActiveNotice(e.target.value)}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+          />
+        </div>
 
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="checkbox"
-              id="enableTutes"
-              checked={enableTutes}
-              onChange={(e) => setEnableTutes(e.target.checked)}
-              className="rounded text-[#0D5C52] focus:ring-[#0D5C52]"
-            />
-            <label
-              htmlFor="enableTutes"
-              className="text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer"
-            >
-              Enable digital tute distribution and absentee request approvals
-            </label>
-          </div>
+        <label
+          htmlFor="enableTutes"
+          className="flex items-center gap-2.5 min-h-[44px] text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer"
+        >
+          <input
+            type="checkbox"
+            id="enableTutes"
+            checked={enableTutes}
+            onChange={(e) => setEnableTutes(e.target.checked)}
+            className="w-4 h-4 rounded text-[#0D5C52] focus:ring-[#0D5C52]"
+          />
+          <span>Enable digital tute distribution and absentee request approvals</span>
+        </label>
 
-          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-            >
-              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              <span>Create Class</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+          >
+            {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            <span>Create Class</span>
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -866,164 +842,154 @@ function QuickAddStudentModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-        <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-          <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-            {successData ? "Student Enrolled Successfully" : "Quick Add Student"}
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal
+      open
+      onClose={onClose}
+      title={successData ? "Student Enrolled" : "Add Student"}
+      maxWidthClass="max-w-md"
+    >
+      {successData ? (
+        <div className="space-y-5 text-center">
+          <div className="w-11 h-11 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-900 rounded-full flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
 
-        {successData ? (
-          <div className="p-6 space-y-5 text-center">
-            <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-950/60 rounded-full flex items-center justify-center mx-auto text-emerald-600 dark:text-emerald-400">
-              <CheckCircle2 className="w-7 h-7" />
+          <div>
+            <h3 className="text-base font-semibold text-zinc-950 dark:text-white">
+              {successData.name}
+            </h3>
+            <div className="inline-block mt-1.5 px-3 py-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg font-mono tabular-nums text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+              {successData.code}
             </div>
+          </div>
 
-            <div>
-              <h3 className="text-base font-bold text-zinc-950 dark:text-white">
-                {successData.name}
-              </h3>
-              <div className="inline-block mt-1 px-3 py-1 bg-zinc-100 dark:bg-zinc-800 rounded-lg font-mono text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                Code: {successData.code}
-              </div>
+          <div className="p-4 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl text-left space-y-2">
+            <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              Parent Portal Link
             </div>
-
-            <div className="p-4 bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl text-left space-y-2">
-              <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Direct Parent Portal Link:
-              </div>
-              <div className="font-mono text-[11px] text-[#0D5C52] dark:text-emerald-400 break-all select-all">
-                {typeof window !== "undefined" ? window.location.origin : ""}{successData.parentLink}
-              </div>
-              <button
-                type="button"
-                onClick={() => copyToClipboard(successData.parentLink)}
-                className="w-full mt-2 min-h-[40px] px-3 py-2 bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 hover:border-zinc-400 text-zinc-800 dark:text-zinc-200 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                <span>{copied ? "Copied to Clipboard!" : "Copy Parent Link"}</span>
-              </button>
+            <div className="font-mono text-[11px] text-[#0D5C52] dark:text-emerald-400 break-all select-all">
+              {typeof window !== "undefined" ? window.location.origin : ""}
+              {successData.parentLink}
             </div>
-
             <button
-              onClick={onClose}
-              className="w-full min-h-[44px] px-4 py-2 bg-[#0D5C52] text-white text-xs font-medium rounded-xl hover:bg-[#09433c]"
+              type="button"
+              onClick={() => copyToClipboard(successData.parentLink)}
+              className="w-full mt-2 min-h-[44px] px-3 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 text-zinc-800 dark:text-zinc-200 text-xs font-medium rounded-lg flex items-center justify-center gap-1.5 transition-colors"
             >
-              Done
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copied ? "Copied" : "Copy Parent Link"}</span>
             </button>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="p-5 space-y-4">
-            {formError && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 rounded-xl text-xs">
-                {formError}
-              </div>
-            )}
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Assign to Class
-              </label>
-              <select
-                value={classId}
-                onChange={(e) => setClassId(e.target.value)}
-                required
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              >
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title} ({c.grade})
-                  </option>
-                ))}
-              </select>
+          <button
+            onClick={onClose}
+            className="w-full min-h-[44px] px-4 bg-[#0D5C52] text-white text-xs font-medium rounded-lg hover:bg-[#09433c]"
+          >
+            Done
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {formError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs">
+              {formError}
             </div>
+          )}
 
-            <div>
-              <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                Student Full Name
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. Kasun Sandaruwan"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-              />
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Assign to Class
+            </label>
+            <select
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
+              required
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} ({c.grade})
+                </option>
+              ))}
+            </select>
+          </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Parent / Guardian Name
-                </label>
-                <input
-                  type="text"
-                  placeholder="Optional"
-                  value={parentName}
-                  onChange={(e) => setParentName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Parent Phone Number
-                </label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="077 123 4567"
-                  value={parentPhone}
-                  onChange={(e) => setParentPhone(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Student Full Name
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Kasun Sandaruwan"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
 
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="isFreeCard"
-                checked={isFreeCard}
-                onChange={(e) => setIsFreeCard(e.target.checked)}
-                className="rounded text-[#0D5C52] focus:ring-[#0D5C52]"
-              />
-              <label
-                htmlFor="isFreeCard"
-                className="text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer"
-              >
-                Scholarship / Free Card Student (0 fee charged)
-              </label>
-            </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Parent / Guardian Name <span className="text-zinc-400 font-normal">(Optional)</span>
+            </label>
+            <input
+              type="text"
+              placeholder="e.g. Nimal Sandaruwan"
+              value={parentName}
+              onChange={(e) => setParentName(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
 
-            <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-              >
-                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Enroll Student</span>
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Parent Mobile Number
+            </label>
+            <input
+              type="tel"
+              inputMode="tel"
+              required
+              placeholder="077 123 4567"
+              value={parentPhone}
+              onChange={(e) => setParentPhone(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <label
+            htmlFor="isFreeCard"
+            className="flex items-center gap-2.5 min-h-[44px] text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer"
+          >
+            <input
+              type="checkbox"
+              id="isFreeCard"
+              checked={isFreeCard}
+              onChange={(e) => setIsFreeCard(e.target.checked)}
+              className="w-4 h-4 rounded text-[#0D5C52] focus:ring-[#0D5C52]"
+            />
+            <span>Scholarship / Free Card Student (LKR 0 fee)</span>
+          </label>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Enroll Student</span>
+            </button>
+          </div>
+        </form>
+      )}
+    </Modal>
   );
 }
 
@@ -1088,14 +1054,13 @@ function AttendanceDrawer({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-xl h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
-        {/* Header */}
-        <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+      <div className="bg-white dark:bg-zinc-950 w-full max-w-xl h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Class Attendance Checklist
+              <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
+                Class Attendance
               </h2>
             </div>
             <div className="text-xs text-zinc-500 mt-0.5">
@@ -1103,8 +1068,10 @@ function AttendanceDrawer({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+            aria-label="Close attendance drawer"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1133,21 +1100,22 @@ function AttendanceDrawer({
             </div>
           </div>
 
-          {/* Quick QR Barcode Scanner Input */}
-          <form onSubmit={onQrSubmit} className="relative">
-            <QrCode className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
-            <input
-              type="text"
-              placeholder="Scan Barcode or Type Student Code (e.g. STU-1041) + Press Enter"
-              value={qrInput}
-              onChange={(e) => onQrInputChange(e.target.value)}
-              className="w-full pl-9 pr-20 py-2 text-xs font-mono rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-            />
+          <form onSubmit={onQrSubmit} className="flex gap-2">
+            <div className="relative flex-1">
+              <QrCode className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Scan or type code (STU-1041)"
+                value={qrInput}
+                onChange={(e) => onQrInputChange(e.target.value)}
+                className="w-full min-h-[44px] pl-9 pr-3 py-2 text-xs font-mono tabular-nums rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+              />
+            </div>
             <button
               type="submit"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#0D5C52] text-white text-[11px] font-medium rounded-lg"
+              className="min-h-[44px] px-4 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg shrink-0"
             >
-              Check-in
+              Check In
             </button>
           </form>
 
@@ -1273,12 +1241,11 @@ function AttendanceDrawer({
           )}
         </div>
 
-        {/* Bottom Save Bar */}
-        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-end gap-3 bg-zinc-50 dark:bg-zinc-950">
+        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-end gap-3 bg-zinc-50 dark:bg-zinc-950 pb-safe">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-xl"
+            className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded-lg"
           >
             Cancel
           </button>
@@ -1286,7 +1253,7 @@ function AttendanceDrawer({
             type="button"
             onClick={onSave}
             disabled={isSaving}
-            className="min-h-[44px] px-6 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
+            className="min-h-[44px] px-6 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
           >
             {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             <span>Save Attendance</span>
@@ -1362,23 +1329,24 @@ function FeesDrawer({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-xl h-full shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200">
-        {/* Header */}
-        <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+      <div className="bg-white dark:bg-zinc-950 w-full max-w-xl h-full border-l border-zinc-200 dark:border-zinc-800 flex flex-col overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
           <div>
             <div className="flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-[#FF5A26]" />
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Monthly Fee Checklist & WhatsApp Reminders
+              <DollarSign className="w-5 h-5 text-[#E04818]" />
+              <h2 className="text-base font-semibold text-zinc-950 dark:text-white">
+                Monthly Fee Checklist
               </h2>
             </div>
-            <div className="text-xs text-zinc-500 mt-0.5">
-              {currentClass?.title} • Standard Fee: Rs. {currentClass?.monthlyFee.toLocaleString()}
+            <div className="text-xs text-zinc-500 mt-0.5 tabular-nums">
+              {currentClass?.title} • LKR {currentClass?.monthlyFee.toLocaleString()}
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+            aria-label="Close fees drawer"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1497,7 +1465,6 @@ function FeesDrawer({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {/* Toggle Paid / Unpaid Button */}
                     <button
                       type="button"
                       disabled={isUpdating || !currentClass}
@@ -1505,26 +1472,25 @@ function FeesDrawer({
                         currentClass &&
                         onToggleFee(student, isPaid ? "PAID" : "UNPAID", currentClass)
                       }
-                      className={`min-h-[36px] px-3 py-1.5 text-xs font-mono font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
+                      className={`min-h-[44px] px-3.5 text-xs font-mono font-semibold rounded-lg transition-colors flex items-center gap-1.5 ${
                         isPaid
                           ? "bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-950 dark:hover:bg-emerald-900 text-emerald-800 dark:text-emerald-300"
                           : "bg-rose-100 hover:bg-rose-200 dark:bg-rose-950 dark:hover:bg-rose-900 text-rose-800 dark:text-rose-300"
                       }`}
                     >
                       {isUpdating && <Loader2 className="w-3 h-3 animate-spin" />}
-                      <span>{isPaid ? "✓ PAID" : "UNPAID"}</span>
+                      <span>{isPaid ? "PAID" : "UNPAID"}</span>
                     </button>
 
-                    {/* WhatsApp Reminder Button (Active if Unpaid) */}
                     {!isPaid && currentClass && (
                       <a
                         href={getWhatsAppLink(student, currentClass)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[36px] px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors shadow-sm"
+                        className="min-h-[44px] px-3.5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
-                        <span>WhatsApp Notice</span>
+                        <span>Remind</span>
                       </a>
                     )}
                   </div>
@@ -1534,12 +1500,11 @@ function FeesDrawer({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-end bg-zinc-50 dark:bg-zinc-950">
+        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-end bg-zinc-50 dark:bg-zinc-950 pb-safe">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-5 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium rounded-xl shadow-sm"
+            className="min-h-[44px] px-5 py-2 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium rounded-lg"
           >
             Close
           </button>

@@ -16,6 +16,8 @@ import {
   Loader2,
   AlertCircle,
 } from "lucide-react";
+import { ToastBanner, ToastState } from "@/components/ui/ToastBanner";
+import { Modal } from "@/components/ui/Modal";
 
 interface TuitionClass {
   id: string;
@@ -79,10 +81,9 @@ export default function TeacherTutesPage() {
   // Request Action Loading
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
 
-  // Toast feedback state
-  const [toast, setToast] = useState<{ message: string; type?: "success" | "info" } | null>(null);
-  const showToast = (message: string, type: "success" | "info" = "success") => {
-    setToast({ message, type });
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const showToast = (message: string, variant: "success" | "error" | "info" = "success") => {
+    setToast({ message, variant });
     setTimeout(() => setToast(null), 3500);
   };
 
@@ -180,10 +181,10 @@ export default function TeacherTutesPage() {
         );
         showToast(`Request ${status === "APPROVED" ? "approved" : "rejected"} successfully!`);
       } else {
-        alert(data.error || "Failed to update request");
+        showToast(data.error || "Failed to update request", "error");
       }
     } catch {
-      alert("Network error updating request");
+      showToast("Network error updating request", "error");
     } finally {
       setActionLoadingId(null);
     }
@@ -198,14 +199,13 @@ export default function TeacherTutesPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
-            Class Tutes & Absentee Requests
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">
+            Class Tutes & Requests
           </h1>
           <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-            Publish tutorial worksheets and approve download access for students who missed live lectures.
+            Publish worksheets and approve download access for absent students.
           </p>
         </div>
 
@@ -216,15 +216,14 @@ export default function TeacherTutesPage() {
             }
             setIsPublishModalOpen(true);
           }}
-          className="min-h-[44px] px-4 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-xl shadow-sm flex items-center gap-2 self-start sm:self-auto transition-colors"
+          className="min-h-[44px] px-4 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2 self-start sm:self-auto transition-colors"
         >
           <Upload className="w-4 h-4" />
-          <span>+ Publish New Tute</span>
+          <span>Publish Tute</span>
         </button>
       </div>
 
-      {/* SECTION 1: PARENT TUTE REQUESTS QUEUE */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm space-y-4">
+      <div className="surface-card rounded-xl p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-[#FF5A26]" />
@@ -407,118 +406,100 @@ export default function TeacherTutesPage() {
         )}
       </div>
 
-      {/* PUBLISH MODAL */}
-      {isPublishModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-md shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-              <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                Publish Tutorial Material
-              </h2>
-              <button
-                onClick={() => setIsPublishModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <Modal
+        open={isPublishModalOpen}
+        onClose={() => setIsPublishModalOpen(false)}
+        title="Publish Tutorial Material"
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handlePublishSubmit} className="space-y-4">
+          {publishError && (
+            <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 rounded-lg text-xs">
+              {publishError}
             </div>
+          )}
 
-            <form onSubmit={handlePublishSubmit} className="p-5 space-y-4">
-              {publishError && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 rounded-xl text-xs">
-                  {publishError}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Tuition Class
-                </label>
-                <select
-                  value={newClassId}
-                  onChange={(e) => setNewClassId(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                >
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title} ({c.grade})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Tute Title / Unit Description
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Unit 04: Chemical Bonding Theory & MCQs"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Target Month / Term
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. November 2026 or Term 2"
-                  value={newMonth}
-                  onChange={(e) => setNewMonth(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                  Google Drive / Cloud PDF URL
-                </label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://drive.google.com/file/d/..."
-                  value={newFileUrl}
-                  onChange={(e) => setNewFileUrl(e.target.value)}
-                  className="w-full px-3 py-2 text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
-                />
-              </div>
-
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => setIsPublishModalOpen(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isPublishing}
-                  className="min-h-[44px] px-5 py-2 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-xl shadow-sm disabled:opacity-50 flex items-center gap-1.5"
-                >
-                  {isPublishing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  <span>Publish Tute</span>
-                </button>
-              </div>
-            </form>
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Tuition Class
+            </label>
+            <select
+              value={newClassId}
+              onChange={(e) => setNewClassId(e.target.value)}
+              required
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            >
+              {classes.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} ({c.grade})
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-      )}
 
-      {/* Floating Action Toast */}
-      {toast && (
-        <div className="fixed bottom-20 md:bottom-6 right-6 z-50 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 px-4 py-2.5 rounded-xl shadow-xl text-xs font-medium flex items-center gap-2 border border-zinc-800 dark:border-zinc-200 animate-in fade-in slide-in-from-bottom-2">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
-          <span>{toast.message}</span>
-        </div>
-      )}
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Tute Title / Unit
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Unit 04: Chemical Bonding Theory & MCQs"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              Month / Term
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. November 2026"
+              value={newMonth}
+              onChange={(e) => setNewMonth(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+              PDF / Drive Link
+            </label>
+            <input
+              type="url"
+              required
+              placeholder="https://drive.google.com/file/d/..."
+              value={newFileUrl}
+              onChange={(e) => setNewFileUrl(e.target.value)}
+              className="w-full min-h-[44px] px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-[#0D5C52]"
+            />
+          </div>
+
+          <div className="pt-3 flex items-center justify-end gap-2 border-t border-zinc-200 dark:border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setIsPublishModalOpen(false)}
+              className="min-h-[44px] px-4 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-lg"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isPublishing}
+              className="min-h-[44px] px-5 bg-[#0D5C52] hover:bg-[#09433c] text-white text-xs font-medium rounded-lg disabled:opacity-50 flex items-center gap-1.5"
+            >
+              {isPublishing && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Publish Tute</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

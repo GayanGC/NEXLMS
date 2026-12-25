@@ -6,96 +6,91 @@ import {
   ShieldAlert,
   PackageCheck,
   ArrowRight,
-  Sparkles,
 } from "lucide-react";
 
 const valueCards = [
   {
-    icon: <FileText className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />,
-    title: "Automated Fee & Cash Ledger",
+    icon: FileText,
+    title: "Fee & Cash Ledger",
     description:
-      "Track physical cash payments at the door and online slips in one unified dashboard. Know your exact income and pending dues in real time.",
+      "Record cash payments at the gate and online bank transfers in one place. See collected totals and pending dues immediately.",
   },
   {
-    icon: <QrCode className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />,
-    title: "Physical Gate Scan to Parent SMS",
+    icon: QrCode,
+    title: "Gate Scan to Parent SMS",
     description:
-      "Instant gate check-in using a phone camera or barcode gun. Automatically notifies parents the second their child enters the classroom.",
+      "Scan student cards with a phone camera or USB barcode reader. Parents receive an SMS as soon as their child enters the hall.",
   },
   {
-    icon: <ShieldAlert className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />,
-    title: "Anti-Leak Hybrid Classrooms",
+    icon: ShieldAlert,
+    title: "Watermarked Video Lessons",
     description:
-      "Teach in-person while streaming securely. Recordings automatically publish with the student's dynamic phone number watermarked on screen.",
+      "Stream or upload recorded lessons with the student's phone number and ID moving across the video to deter screen recording.",
   },
   {
-    icon: <PackageCheck className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400" />,
-    title: "Tute & Material Inventory",
+    icon: PackageCheck,
+    title: "Tute & Handout Tracking",
     description:
-      "Zero missing handouts. Mark printed tute collection at the gate and track postal courier dispatches for online students.",
+      "Mark printed tute collection at the counter and track re-print or courier requests for students attending online.",
   },
 ];
 
 export default function ScaleValueSection() {
   return (
-    <section className="py-20 bg-zinc-50 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-800">
+    <section className="py-16 sm:py-20 bg-zinc-50 dark:bg-zinc-900/40 border-b border-zinc-200 dark:border-zinc-800">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* Section Header */}
-        <div className="max-w-3xl mb-14">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#0D5C52] dark:text-emerald-400 font-mono mb-2">
-            Tailored For Every Scale
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-zinc-950 dark:text-white">
-            Whether You Teach 30 Students or 5,000+, You Get the Same Enterprise Power
+        <div className="max-w-3xl mb-12">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#0D5C52] dark:text-emerald-400 font-mono mb-2">
+            Built for every class size
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+            From 30-student paper classes to 5,000-student halls
           </h2>
-          <p className="mt-3 text-base text-zinc-600 dark:text-zinc-400">
-            No more messy WhatsApp slips, manual attendance sheets, or leaked recordings.
+          <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+            Replace WhatsApp slip chasing, manual attendance registers, and unwatermarked video links with one practical system.
           </p>
         </div>
 
-        {/* Four Clear Value Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-          {valueCards.map((card) => (
-            <div
-              key={card.title}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 shadow-sm flex flex-col justify-between"
-            >
-              <div>
-                <div className="w-10 h-10 rounded-lg bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center border border-zinc-200 dark:border-zinc-700 mb-4">
-                  {card.icon}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+          {valueCards.map((card) => {
+            const Icon = card.icon;
+            return (
+              <div
+                key={card.title}
+                className="surface-card rounded-xl p-5 flex flex-col justify-between"
+              >
+                <div>
+                  <Icon className="w-5 h-5 text-[#0D5C52] dark:text-emerald-400 mb-3" />
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-white mb-1.5">
+                    {card.title}
+                  </h3>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                    {card.description}
+                  </p>
                 </div>
-                <h3 className="text-base font-semibold text-zinc-950 dark:text-white mb-2">
-                  {card.title}
-                </h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  {card.description}
-                </p>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* Call to Action Banner */}
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="surface-card rounded-xl p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div>
-            <h3 className="text-lg sm:text-xl font-bold text-zinc-950 dark:text-white">
-              Start your class with 1 click. Zero server setup required.
+            <h3 className="text-base sm:text-lg font-semibold text-zinc-950 dark:text-white">
+              Set up your first class in under 3 minutes
             </h3>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-              Onboard in less than 3 minutes. Test hardware gate scanning and live video DRM for free.
+              Free for up to 100 students. No credit card or hardware lock-in required.
             </p>
           </div>
 
           <a
             href="#login-card"
-            className="w-full sm:w-auto px-5 py-2.5 text-sm font-medium rounded-lg text-white bg-[#FF5A26] hover:bg-[#E04818] active:scale-[0.99] shadow-sm transition-colors duration-150 flex items-center justify-center gap-2 whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-medium rounded-lg text-white bg-[#E04818] hover:bg-[#c83e13] transition-colors flex items-center justify-center gap-2 whitespace-nowrap"
           >
-            <span>Create Your Tutor Portal</span>
+            <span>Create Tutor Account</span>
             <ArrowRight className="w-4 h-4" />
           </a>
         </div>
-
       </div>
     </section>
   );
